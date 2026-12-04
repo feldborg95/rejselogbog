@@ -2379,3 +2379,261 @@ h1 {
   align-items: center;
   gap: 0.3rem;
 }
+
+/* ═══ Dit rejseår ═══ */
+.year-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 0.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(120deg, #0f766e, #0e7490 60%, #7c3aed);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+.year-banner:hover {
+  transform: translateY(-2px);
+}
+.year-banner > span {
+  flex: 1;
+}
+.year-banner .small {
+  opacity: 0.85;
+}
+.timeline__year-link {
+  margin-left: auto;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.year-hero {
+  color: #fff;
+  background: radial-gradient(circle at 85% 10%, rgb(94 234 212 / 0.25), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgb(249 115 22 / 0.25), transparent 45%),
+    linear-gradient(135deg, #0f766e, #0b3b38);
+  padding: 2rem 1rem 2.25rem;
+}
+.year-hero__inner {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+.year-hero__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.year-hero__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.year-hero h1 {
+  font-size: clamp(4.5rem, 16vw, 8rem);
+  line-height: 1;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  animation: year-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes year-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+  }
+}
+.year-hero__nav {
+  border: none;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.year-hero__nav:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.year-hero__nav:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.25);
+}
+.year-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.year-chips a {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.85rem;
+  background: rgb(255 255 255 / 0.12);
+}
+.year-chips a.on {
+  background: #fff;
+  color: #0f766e;
+}
+.year-hero__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.btn--light {
+  background: rgb(255 255 255 / 0.95);
+  border-color: transparent;
+  color: #0b3b38;
+}
+.btn--light:hover:not(:disabled) {
+  background: #fff;
+}
+.year-body {
+  margin-top: -1.25rem;
+}
+.year-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+}
+.year-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.9rem 0.6rem;
+  text-align: center;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+.year-stat strong {
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.year-stat span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.year-section {
+  margin-top: 1rem;
+}
+.year-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.year-flag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 64px;
+}
+.year-flag__emoji {
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+.year-map {
+  height: 340px;
+  margin-top: 1rem;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.year-months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.35rem;
+  align-items: end;
+}
+.year-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+.year-month__bar {
+  height: 90px;
+  width: 100%;
+  max-width: 32px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--surface-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.year-month__bar > div {
+  width: 100%;
+  background: linear-gradient(180deg, #14b8a6, var(--primary));
+  border-radius: 8px;
+}
+.year-month__bar > div.empty {
+  height: 0 !important;
+}
+.year-favourite img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 0.4rem;
+}
+.year-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+.year-place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  color: inherit;
+  text-decoration: none;
+}
+.year-place__img {
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  margin-bottom: 0.3rem;
+}
+.year-place__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+.year-place:hover img {
+  transform: scale(1.04);
+}
+/* Ulige antal tal på smal skærm: det sidste fylder hele rækken */
+@media (max-width: 600px) {
+  .year-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .year-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .year-body {
+    margin-top: -1rem;
+  }
+}
