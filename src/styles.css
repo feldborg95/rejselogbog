@@ -1759,3 +1759,128 @@ a.stat-card:hover {
 .theme-toggle {
   flex: none;
 }
+
+/* ═══ Billedimport ═══ */
+.import-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.import-link > span:first-child {
+  font-size: 1.5rem;
+}
+.import-link:hover {
+  border-color: var(--primary);
+  background: var(--primary-softer);
+}
+.dropzone--large {
+  padding: 3rem 1rem;
+  margin-top: 1rem;
+}
+.alert--info {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+.suggest-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius);
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+.suggest-banner__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.import-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 1rem;
+}
+.import-summary {
+  margin-top: 1rem;
+}
+.import-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.import-group {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  transition: opacity 0.15s;
+}
+@media (min-width: 700px) {
+  .import-group {
+    grid-template-columns: 1fr 260px;
+  }
+  .import-group__photos {
+    grid-column: 1 / -1;
+  }
+}
+.import-group--off {
+  opacity: 0.55;
+}
+.import-group__photos {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+}
+.import-group__photos > * {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+.import-group__heic,
+.import-group__more {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-weight: 700;
+}
+.import-group__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.import-group__info strong {
+  font-size: 1.1rem;
+}
+.import-group__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.import-footer {
+  position: sticky;
+  bottom: 0.75rem;
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+@media (max-width: 760px) {
+  .import-footer {
+    bottom: calc(var(--bottomnav) + 0.5rem);
+  }
+}
+.import-footer .form__actions {
+  margin-top: 0.25rem;
+}

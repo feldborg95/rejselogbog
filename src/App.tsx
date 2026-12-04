@@ -9,6 +9,7 @@ import TripsPage from './pages/TripsPage';
 import TripPage from './pages/TripPage';
 import TimelinePage from './pages/TimelinePage';
 import StatsPage from './pages/StatsPage';
+import ImportPage from './pages/ImportPage';
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import { useApplyTheme } from './lib/prefs';
@@ -29,6 +30,7 @@ function Routing() {
         <Route path="rejser/:id" element={<TripPage />} />
         <Route path="tidslinje" element={<TimelinePage />} />
         <Route path="statistik" element={<StatsPage />} />
+        <Route path="importer" element={<ImportPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

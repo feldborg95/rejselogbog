@@ -6,7 +6,9 @@ import PhotoUploader from '../components/PhotoUploader';
 import PhotoGallery from '../components/PhotoGallery';
 import WorldMap from '../components/WorldMap';
 import StarRating from '../components/StarRating';
-import { deletePlace, errorMessage, getPlace, getTrip, listPhotos, updatePlace } from '../lib/api';
+import { deletePlace, errorMessage, getPlace, getTrip, listPhotos, patchPlace, updatePlace, type UploadedPhoto } from '../lib/api';
+import { dayRange } from '../lib/exif';
+import { distanceKm } from '../lib/travel';
 import { tagLabel } from '../lib/travel';
 import { useUser } from '../lib/auth';
 import { flagEmoji } from '../lib/geocode';
@@ -59,8 +61,49 @@ export default function PlacePage() {
   const closeEdit = useCallback(() => setEditInitial(null), []);
   const edit = () => place && setEditInitial(toInput(place));
   // Fra ønskeliste til besøgt: åbn formularen med status "besøgt", så datoer og stjerner kan udfyldes
-  const markVisited = () => place && setEditInitial({ ...toInput(place), status: 'visited' });
-  const onUploaded = useCallback((photo: PhotoWithUrl) => setPhotos((list) => [...list, photo]), []);
+  const markVisited = () =>
+    place &&
+    setEditInitial({
+      ...toInput(place),
+      status: 'visited',
+      // Udfyld datoer fra billederne, hvis stedet ikke har nogen
+      visited_from: place.visited_from ?? photoRange.from,
+      visited_to: place.visited_to ?? photoRange.to,
+    });
+  // Billeder med GPS langt fra stedet – så kan vi foreslå import i stedet
+  const [farAway, setFarAway] = useState(0);
+  const [dismissDates, setDismissDates] = useState(false);
+  const onUploaded = useCallback(
+    (photo: UploadedPhoto) => {
+      const { meta, ...rest } = photo;
+      setPhotos((list) => [...list, rest]);
+      if (place && meta.lat !== null && meta.lng !== null && distanceKm(place, { lat: meta.lat, lng: meta.lng }) > 100) {
+        setFarAway((n) => n + 1);
+      }
+    },
+    [place],
+  );
+
+  // Datoforslag ud fra billedernes optagelsestidspunkt
+  const photoRange = useMemo(() => dayRange(photos.map((p) => (p.taken_at ? new Date(p.taken_at) : null))), [photos]);
+  const dateSuggestion = useMemo(() => {
+    if (!place || !photoRange.from || !photoRange.to) return null;
+    const curFrom = place.visited_from;
+    const curTo = place.visited_to ?? place.visited_from;
+    const from = curFrom && curFrom < photoRange.from ? curFrom : photoRange.from;
+    const to = curTo && curTo > photoRange.to ? curTo : photoRange.to;
+    if (from === curFrom && to === curTo) return null; // datoerne passer allerede
+    return { from, to, extend: Boolean(curFrom) };
+  }, [place, photoRange]);
+
+  async function applyDates() {
+    if (!dateSuggestion) return;
+    try {
+      setPlace(await patchPlace(id, { visited_from: dateSuggestion.from, visited_to: dateSuggestion.to }));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
 
   const mapPlaces = useMemo(() => (place ? [{ ...place, photo_count: 0, cover_url: null }] : []), [place]);
 
@@ -160,6 +203,32 @@ export default function PlacePage() {
         </div>
       )}
       {error && <p className="alert alert--error">{error}</p>}
+
+      {!wish && dateSuggestion && !dismissDates && (
+        <div className="suggest-banner">
+          <span>
+            📅 Dine billeder er taget <strong>{formatPeriod(photoRange.from, photoRange.to)}</strong>.{' '}
+            {dateSuggestion.extend
+              ? `Vil du udvide stedets datoer til ${formatPeriod(dateSuggestion.from, dateSuggestion.to)}?`
+              : 'Vil du bruge det som datoer for besøget?'}
+          </span>
+          <span className="suggest-banner__actions">
+            <button className="btn btn--primary" onClick={applyDates}>
+              Brug datoerne
+            </button>
+            <button className="btn" onClick={() => setDismissDates(true)}>
+              Nej tak
+            </button>
+          </span>
+        </div>
+      )}
+      {farAway > 0 && (
+        <p className="alert alert--info">
+          🧭 {farAway === 1 ? 'Et af billederne' : `${farAway} af billederne`} ser ud til at være taget et helt andet sted end{' '}
+          {place.name}. Brug <Link to="/importer">Importér billeder</Link> for automatisk at fordele billeder på de rigtige
+          steder.
+        </p>
+      )}
 
       <div className="place-layout">
         <div className="place-layout__main">

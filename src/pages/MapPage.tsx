@@ -154,6 +154,13 @@ export default function MapPage() {
         <div className="card">
           <h2>Tilføj et sted</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />
+          <Link to="/importer" className="import-link">
+            <span>📷</span>
+            <span>
+              <strong>Importér billeder</strong>
+              <span className="muted small block">Steder og datoer findes automatisk ud fra billedernes GPS</span>
+            </span>
+          </Link>
         </div>
 
         {memories.length > 0 && (

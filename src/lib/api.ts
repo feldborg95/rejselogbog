@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { prepareImage } from './image';
+import { readPhotoMeta, type PhotoMeta } from './exif';
 import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
 
 const BUCKET = 'photos';
@@ -167,13 +168,29 @@ export async function deletePlace(id: string): Promise<void> {
 // ─── Billeder ────────────────────────────────────────────────────────────
 export async function listPhotos(placeId: string): Promise<PhotoWithUrl[]> {
   const rows = check(
-    await supabase.from('photos').select('*').eq('place_id', placeId).order('created_at', { ascending: true }),
+    await supabase.from('photos')
+      .select('*')
+      .eq('place_id', placeId)
+      // I den rækkefølge billederne er taget; billeder uden dato til sidst
+      .order('taken_at', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: true }),
   ) as Photo[];
   return withUrls(rows);
 }
 
-export async function uploadPhoto(userId: string, placeId: string, file: File): Promise<PhotoWithUrl> {
-  const img = await prepareImage(file);
+export type UploadedPhoto = PhotoWithUrl & { meta: PhotoMeta };
+
+/**
+ * Uploader et billede. Optagelsestidspunktet læses fra EXIF (eller gives med, hvis det
+ * allerede er læst). Selve filen gemmes uden EXIF – så din GPS-position ikke ligger i filen.
+ */
+export async function uploadPhoto(
+  userId: string,
+  placeId: string,
+  file: File,
+  meta?: PhotoMeta,
+): Promise<UploadedPhoto> {
+  const [img, info] = await Promise.all([prepareImage(file), meta ?? readPhotoMeta(file)]);
   const path = `${userId}/${placeId}/${crypto.randomUUID()}.jpg`;
 
   const { error: upErr } = await supabase.storage
@@ -183,7 +200,13 @@ export async function uploadPhoto(userId: string, placeId: string, file: File): 
 
   const { data, error } = await supabase
     .from('photos')
-    .insert({ place_id: placeId, storage_path: path, width: img.width, height: img.height })
+    .insert({
+      place_id: placeId,
+      storage_path: path,
+      width: img.width,
+      height: img.height,
+      taken_at: info.takenAt?.toISOString() ?? null,
+    })
     .select()
     .single();
   if (error) {
@@ -191,7 +214,7 @@ export async function uploadPhoto(userId: string, placeId: string, file: File): 
     throw error;
   }
   const [photo] = await withUrls([data as Photo]);
-  return photo;
+  return { ...photo, meta: info };
 }
 
 export async function updatePhotoCaption(id: string, caption: string | null): Promise<void> {

@@ -1,11 +1,10 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { errorMessage, uploadPhoto } from '../lib/api';
-import type { PhotoWithUrl } from '../lib/types';
+import { errorMessage, uploadPhoto, type UploadedPhoto } from '../lib/api';
 
 interface Props {
   userId: string;
   placeId: string;
-  onUploaded: (photo: PhotoWithUrl) => void;
+  onUploaded: (photo: UploadedPhoto) => void;
 }
 
 export default function PhotoUploader({ userId, placeId, onUploaded }: Props) {
