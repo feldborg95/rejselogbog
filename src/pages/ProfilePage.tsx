@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { toast } from '../lib/toast';
+import { Camera, Download, LogOut, Map as MapIcon, Package, Palette, Satellite, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { SectionTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import PrivacyInfo from '../components/PrivacyInfo';
-import { errorMessage, listPlaces } from '../lib/api';
+import { createMissingThumbnails, errorMessage, listPlaces } from '../lib/api';
 import { useUser } from '../lib/auth';
 import { flagEmoji } from '../lib/geocode';
 import { formatMonth, nights, plural } from '../lib/format';
@@ -102,7 +105,7 @@ export default function ProfilePage() {
     setProfileMsg(null);
     try {
       await saveProfile(user.id, { display_name: name.trim(), home_country_code: home || null });
-      setProfileMsg({ kind: 'success', text: 'Profilen er gemt.' });
+      toast('Profilen er gemt');
     } catch (err) {
       setProfileMsg({ kind: 'error', text: errorMessage(err) });
     } finally {
@@ -114,7 +117,7 @@ export default function ProfilePage() {
     setSettingsMsg(null);
     try {
       await saveSettings(user.id, patch);
-      setSettingsMsg({ section, kind: 'success', text: 'Gemt ✓' });
+      toast('Indstillingen er gemt');
     } catch (err) {
       setSettingsMsg({ section, kind: 'error', text: errorMessage(err) });
     }
@@ -201,7 +204,7 @@ export default function ProfilePage() {
 
       {/* ─── Profil ─── */}
       <section className="card settings-section" id="profil">
-        <h2>👤 Profil</h2>
+        <SectionTitle icon={UserRound}>Profil</SectionTitle>
         <form className="form" onSubmit={submitProfile}>
           <label>
             Visningsnavn
@@ -251,7 +254,7 @@ export default function ProfilePage() {
 
       {/* ─── Udseende ─── */}
       <section className="card settings-section" id="udseende">
-        <h2>🎨 Udseende og kort</h2>
+        <SectionTitle icon={Palette}>Udseende og kort</SectionTitle>
         <p className="muted small">Gælder kun denne enhed og gemmes i din browser.</p>
         <div className="form__field">
           <span className="form__label">Tema</span>
@@ -279,7 +282,7 @@ export default function ProfilePage() {
           <span className="form__label">Korttype</span>
           <div className="segmented" role="radiogroup" aria-label="Korttype">
             <button role="radio" aria-checked={prefs.base === 'map'} className={prefs.base === 'map' ? 'on' : ''} onClick={() => setPrefs({ base: 'map' })}>
-              🗺️ Kort (OpenStreetMap)
+              <MapIcon size={15} aria-hidden="true" /> Kort (OpenStreetMap)
             </button>
             <button
               role="radio"
@@ -287,7 +290,7 @@ export default function ProfilePage() {
               className={prefs.base === 'satellite' ? 'on' : ''}
               onClick={() => setPrefs({ base: 'satellite' })}
             >
-              🛰️ Satellit (Esri)
+              <Satellite size={15} aria-hidden="true" /> Satellit (Esri)
             </button>
           </div>
         </div>
@@ -296,7 +299,7 @@ export default function ProfilePage() {
 
       {/* ─── Billeder ─── */}
       <section className="card settings-section" id="billeder">
-        <h2>📷 Billeder</h2>
+        <SectionTitle icon={Camera}>Billeder</SectionTitle>
         <div className="form__field">
           <span className="form__label">Kvalitet ved upload</span>
           <div className="segmented" role="radiogroup" aria-label="Billedkvalitet">
@@ -326,11 +329,12 @@ export default function ProfilePage() {
           Bruges til at sortere billeder og foreslå datoer. GPS-position gemmes aldrig.
         </Toggle>
         {feedback('billeder')}
+        <ThumbnailTool />
       </section>
 
       {/* ─── Privatliv ─── */}
       <section className="card settings-section" id="privatliv">
-        <h2>🔒 Privatliv</h2>
+        <SectionTitle icon={ShieldCheck}>Privatliv</SectionTitle>
         <Toggle checked={settings.lookupNames} onChange={(v) => update('privatliv', { lookupNames: v })} title="Find stednavne automatisk">
           Når du klikker på kortet eller importerer billeder, slås stedets navn op hos OpenStreetMap ud fra koordinaterne.
           Slår du det fra, sendes ingen koordinater – så skriver du selv navnet. Søgefeltet virker stadig.
@@ -353,15 +357,62 @@ export default function ProfilePage() {
 
       {/* ─── Dine data ─── */}
       <section className="card settings-section" id="data">
-        <h2>📦 Dine data</h2>
+        <SectionTitle icon={Package}>Dine data</SectionTitle>
         <DataSection />
       </section>
 
       {/* ─── Konto ─── */}
       <section className="card settings-section" id="konto">
-        <h2>⚙️ Konto</h2>
+        <SectionTitle icon={Settings}>Konto</SectionTitle>
         <AccountSection email={user.email ?? ''} userId={user.id} />
       </section>
+    </div>
+  );
+}
+
+// ─── Miniaturer til ældre billeder ───────────────────────────────────────
+function ThumbnailTool() {
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+
+  async function run() {
+    setMsg(null);
+    setProgress({ done: 0, total: 0 });
+    try {
+      const n = await createMissingThumbnails((done, total) => setProgress({ done, total }));
+      setMsg({
+        kind: 'success',
+        text: n ? `${plural(n, 'miniature', 'miniaturer')} er lavet. Oversigterne loader nu hurtigere.` : 'Alle dine billeder har allerede miniaturer 👍',
+      });
+    } catch (err) {
+      setMsg({ kind: 'error', text: errorMessage(err) });
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  return (
+    <div className="form__field">
+      <span className="form__label">Hurtigere oversigter</span>
+      <span className="muted small">
+        Nye billeder får automatisk en lille miniature, så gallerier og kort loader hurtigt. Billeder uploadet før den
+        funktion fandtes, kan få en her.
+      </span>
+      {progress ? (
+        <div className="import-progress">
+          <strong>{progress.total ? `Laver miniaturer… ${progress.done} af ${progress.total}` : 'Finder billeder uden miniature…'}</strong>
+          <div className="progress progress--world">
+            <div className="progress__bar" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+          </div>
+        </div>
+      ) : (
+        <div>
+          <button className="btn" onClick={run}>
+            Lav miniaturer til ældre billeder
+          </button>
+        </div>
+      )}
+      {msg && <p className={`alert alert--${msg.kind} small`}>{msg.text}</p>}
     </div>
   );
 }
@@ -388,6 +439,7 @@ function DataSection() {
           ? `${Math.max(1, Math.round(blob.size / 1024))} KB`
           : `${(blob.size / 1024 / 1024).toLocaleString('da-DK', { maximumFractionDigits: 1 })} MB`;
       setMsg({ kind: 'success', text: `${filename} er hentet (${size}).` });
+      toast('Dine data er hentet');
     } catch (err) {
       setMsg({ kind: 'error', text: `Eksporten fejlede: ${errorMessage(err)}` });
     } finally {
@@ -426,10 +478,10 @@ function DataSection() {
       ) : (
         <div className="data-actions">
           <button className="btn btn--primary" onClick={() => run(true)}>
-            ⬇️ Download alt (med billeder)
+            <Download size={16} aria-hidden="true" /> Download alt (med billeder)
           </button>
           <button className="btn" onClick={() => run(false)}>
-            ⬇️ Kun data (uden billeder)
+            <Download size={16} aria-hidden="true" /> Kun data (uden billeder)
           </button>
         </div>
       )}
@@ -521,7 +573,7 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
 
       <div className="account-actions">
         <button className="btn" onClick={() => supabase.auth.signOut()}>
-          Log ud
+          <LogOut size={16} aria-hidden="true" /> Log ud
         </button>
         <button className="btn" onClick={() => supabase.auth.signOut({ scope: 'global' })} title="Logger ud på telefon, computer osv.">
           Log ud på alle enheder

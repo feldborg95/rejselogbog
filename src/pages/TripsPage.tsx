@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Luggage, Plus } from 'lucide-react';
+import { PageTitle } from '../components/Title';
 import { Link, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
+import { CardListSkeleton } from '../components/Skeleton';
 import { createTrip, errorMessage, listPlaces, listTrips } from '../lib/api';
 import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
@@ -49,16 +52,16 @@ export default function TripsPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1>🧳 Rejser</h1>
+          <PageTitle icon={Luggage}>Rejser</PageTitle>
           <p className="muted">Saml flere steder til én rejse, fx "Interrail 2023" – så tegnes ruten på kortet.</p>
         </div>
         <button className="btn btn--primary" onClick={() => setCreating(true)}>
-          + Ny rejse
+          <Plus size={17} aria-hidden="true" /> Ny rejse
         </button>
       </header>
 
       {error && <p className="alert alert--error">{error}</p>}
-      {!trips && !error && <p className="muted">Henter…</p>}
+      {!trips && !error && <CardListSkeleton count={3} />}
 
       {trips && trips.length === 0 && (
         <div className="card empty">

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { PageTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
 import StarRating from '../components/StarRating';
+import { CardListSkeleton } from '../components/Skeleton';
 import { errorMessage, listPlacesWithPhotos, listTrips } from '../lib/api';
 import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, nights, plural } from '../lib/format';
@@ -39,11 +42,11 @@ export default function TimelinePage() {
 
   return (
     <div className="page page--medium">
-      <h1>📖 Tidslinje</h1>
+      <PageTitle icon={BookOpen}>Tidslinje</PageTitle>
       <p className="muted">Alle dine rejser i rækkefølge – din personlige rejsedagbog.</p>
 
       {error && <p className="alert alert--error">{error}</p>}
-      {!places && !error && <p className="muted">Henter…</p>}
+      {!places && !error && <CardListSkeleton count={4} />}
       {places && places.length === 0 && (
         <div className="card empty">
           <p className="empty__icon">📖</p>

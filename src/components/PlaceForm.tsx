@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { MapPin, Star } from 'lucide-react';
 import type { PlaceInput, Trip } from '../lib/types';
 import { flagEmoji } from '../lib/geocode';
 import { createTrip, listTrips } from '../lib/api';
@@ -78,7 +79,7 @@ export default function PlaceForm({ initial, submitLabel, onSubmit, onCancel }: 
           className={!wishlist ? 'on' : ''}
           onClick={() => set('status', 'visited')}
         >
-          📍 Jeg har været her
+          <MapPin size={16} aria-hidden="true" /> Jeg har været her
         </button>
         <button
           type="button"
@@ -87,7 +88,7 @@ export default function PlaceForm({ initial, submitLabel, onSubmit, onCancel }: 
           className={wishlist ? 'on on--wish' : ''}
           onClick={() => set('status', 'wishlist')}
         >
-          ⭐ Ønskeliste
+          <Star size={16} aria-hidden="true" /> Ønskeliste
         </button>
       </div>
 

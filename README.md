@@ -73,6 +73,12 @@ npm run dev
 > **Tip:** Vil du kunne logge ind med det samme uden at bekræfte e-mailen først, kan du slå
 > **Authentication → Sign In / Providers → Email → Confirm email** fra i Supabase.
 
+## Hastighed
+
+- **Miniaturer:** hvert billede gemmes også i en lille udgave (`*.thumb.jpg`, ~40 KB), som gallerier, kort og tidslinje bruger. Billeder uploadet før miniaturerne fandtes, vises i fuld størrelse, indtil du trykker *Profil → Billeder → Lav miniaturer til ældre billeder*.
+- **Kodeopdeling:** hver side hentes først, når den åbnes, og biblioteker (React, Supabase, Leaflet) ligger i egne filer, som browseren kan genbruge fra sin cache.
+- **Skrifttypen** (Inter) ligger i appen selv, så der ikke hentes noget fra Google.
+
 ## Opdatering af databasen
 
 Når appen får nye funktioner, kan det kræve ændringer i databasen. Kør så hele [`supabase/schema.sql`](supabase/schema.sql)

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Images, MapPin, Star } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import WorldMap from '../components/WorldMap';
 import PlaceSearch from '../components/PlaceSearch';
 import PlaceForm from '../components/PlaceForm';
 import PlaceCard from '../components/PlaceCard';
 import Modal from '../components/Modal';
+import { CardListSkeleton } from '../components/Skeleton';
 import { createPlace, errorMessage, listPlaces, listTrips } from '../lib/api';
 import { flagEmoji, reverseGeocode, type GeoResult } from '../lib/geocode';
 import { formatPeriod } from '../lib/format';
@@ -166,7 +168,9 @@ export default function MapPage() {
           <h2>Tilføj et sted</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />
           <Link to="/importer" className="import-link">
-            <span>📷</span>
+            <span className="import-link__icon">
+              <Images size={22} aria-hidden="true" />
+            </span>
             <span>
               <strong>Importér billeder</strong>
               <span className="muted small block">Steder og datoer findes automatisk ud fra billedernes GPS</span>
@@ -211,7 +215,7 @@ export default function MapPage() {
 
         {error && <p className="alert alert--error">{error}</p>}
 
-        {places === null && !error && <p className="muted">Henter dine rejser…</p>}
+        {places === null && !error && <CardListSkeleton count={4} />}
 
         {places && places.length === 0 && (
           <div className="card empty">
@@ -234,10 +238,10 @@ export default function MapPage() {
                   Alle ({all.length})
                 </button>
                 <button className={view === 'visited' ? 'on' : ''} onClick={() => setView('visited')}>
-                  📍 Besøgt ({stats.places})
+                  <MapPin size={14} aria-hidden="true" /> Besøgt ({stats.places})
                 </button>
                 <button className={view === 'wishlist' ? 'on on--wish' : ''} onClick={() => setView('wishlist')}>
-                  ⭐ Ønsker ({stats.wishes})
+                  <Star size={14} aria-hidden="true" /> Ønsker ({stats.wishes})
                 </button>
               </div>
 

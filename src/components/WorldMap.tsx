@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { Map as MapIcon, Palette, Satellite } from 'lucide-react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { Link } from 'react-router-dom';
 import type { PlaceSummary } from '../lib/types';
 import { flagEmoji } from '../lib/geocode';
@@ -211,10 +213,10 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         <div className="map-controls">
           <div className="map-controls__group" role="radiogroup" aria-label="Korttype">
             <button role="radio" aria-checked={!satellite} className={!satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'map' })}>
-              🗺️ Kort
+              <MapIcon size={15} aria-hidden="true" /> Kort
             </button>
             <button role="radio" aria-checked={satellite} className={satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'satellite' })}>
-              🛰️ Satellit
+              <Satellite size={15} aria-hidden="true" /> Satellit
             </button>
           </div>
           <button
@@ -223,7 +225,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
             onClick={() => setPrefs({ countries: !prefs.countries })}
             title="Farv de lande, du har besøgt"
           >
-            🎨 Farv lande
+            <Palette size={15} aria-hidden="true" /> Farv lande
           </button>
         </div>
       )}

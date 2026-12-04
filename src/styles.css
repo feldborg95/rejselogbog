@@ -32,7 +32,8 @@
   --auth-a: #ccfbf1;
   --auth-b: #ffedd5;
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-feature-settings: 'cv11', 'ss01'; /* lidt rundere tal og bogstaver */
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -2094,4 +2095,287 @@ a.stat-card:hover {
 .auth__promise {
   font-size: 0.9rem;
   margin-top: 0.75rem;
+}
+
+/* ═══ Skeletter (pladsholdere under indlæsning) ═══ */
+.skeleton {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton--square {
+  aspect-ratio: 1;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.skeleton-card {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.skeleton-card > .skeleton:first-child {
+  flex: none;
+}
+.skeleton-card__lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem;
+}
+
+/* Billeder toner blødt ind, når de er hentet */
+.gallery__item img,
+.place-card__thumb img,
+.trip-card__cover img,
+.timeline__photos img,
+.memory__item img {
+  animation: fade-in 0.35s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ═══ Toasts ═══ */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+  width: min(420px, calc(100% - 2rem));
+}
+@media (max-width: 760px) {
+  .toaster {
+    bottom: calc(var(--bottomnav) + 0.75rem + env(safe-area-inset-bottom));
+  }
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.85rem;
+  border-radius: 12px;
+  background: #1c2526;
+  color: #f3f6f6;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  font-size: 0.9rem;
+  font-weight: 500;
+  animation: toast-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+[data-theme='dark'] .toast {
+  background: #e5ebeb;
+  color: #182022;
+}
+.toast span {
+  flex: 1;
+}
+.toast--success svg:first-child {
+  color: #2dd4bf;
+}
+[data-theme='dark'] .toast--success svg:first-child {
+  color: #0d9488;
+}
+.toast--error svg:first-child {
+  color: #f97066;
+}
+.toast--info svg:first-child {
+  color: #7dd3fc;
+}
+.toast__close {
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0.2rem;
+  display: grid;
+  place-items: center;
+}
+.toast__close:hover {
+  opacity: 1;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+.lightbox__img {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.lightbox__nav {
+  display: grid;
+  place-items: center;
+}
+
+/* ═══ Finish: overskrifter, ikoner og typografi ═══ */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+h1 {
+  font-weight: 750;
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.page-title__icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.section-heading svg {
+  flex: none;
+  color: var(--primary);
+}
+.btn svg,
+.back svg {
+  flex: none;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.segmented button,
+.map-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Menu: små ikoner ved siden af teksten på computer */
+@media (min-width: 761px) {
+  .topnav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .topnav__icon {
+    display: inline-grid;
+    place-items: center;
+    opacity: 0.85;
+  }
+  .topnav__icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .topnav__icon--avatar {
+    font-size: 1rem;
+    line-height: 1;
+  }
+}
+.topnav__icon--avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.9rem;
+}
+@media (max-width: 760px) {
+  .topnav__icon {
+    display: grid;
+    place-items: center;
+    height: 26px;
+  }
+  .topnav__icon--avatar {
+    margin: 0 auto;
+  }
+}
+
+.import-link__icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+/* Lidt blødere kort og knapper */
+.card {
+  border-radius: 14px;
+}
+.btn {
+  font-weight: 550;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.splash img {
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+.splash {
+  animation: none;
+}
+.dropzone__icon {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+.stat-card__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }

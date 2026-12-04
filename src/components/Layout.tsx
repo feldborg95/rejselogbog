@@ -1,18 +1,21 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
+import { PageSkeleton } from './Skeleton';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { loadAccount, useAccount } from '../lib/account';
 import { useUser } from '../lib/auth';
 import ErrorBoundary from './ErrorBoundary';
 import { setPrefs, useResolvedTheme } from '../lib/prefs';
+import { BookOpen, ChartColumn, Luggage, Map as MapIcon, Moon, Sun, type LucideIcon } from 'lucide-react';
+import Toaster from './Toaster';
 
 export const APP_NAME = 'Rejselogbog';
 
-const NAV = [
-  { to: '/', label: 'Kort', icon: '🗺️', end: true },
-  { to: '/rejser', label: 'Rejser', icon: '🧳' },
-  { to: '/tidslinje', label: 'Tidslinje', icon: '📖' },
-  { to: '/statistik', label: 'Statistik', icon: '📊' },
-  { to: '/profil', label: 'Profil', icon: '👤' },
+const NAV: { to: string; label: string; icon: LucideIcon | null; end?: boolean }[] = [
+  { to: '/', label: 'Kort', icon: MapIcon, end: true },
+  { to: '/rejser', label: 'Rejser', icon: Luggage },
+  { to: '/tidslinje', label: 'Tidslinje', icon: BookOpen },
+  { to: '/statistik', label: 'Statistik', icon: ChartColumn },
+  { to: '/profil', label: 'Profil', icon: null }, // viser brugerens avatar
 ];
 
 export default function Layout() {
@@ -36,8 +39,8 @@ export default function Layout() {
         <nav className="topnav">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end}>
-              <span className="topnav__icon" aria-hidden="true">
-                {n.to === '/profil' ? settings.avatar : n.icon}
+              <span className={`topnav__icon${n.icon ? '' : ' topnav__icon--avatar'}`} aria-hidden="true">
+                {n.icon ? <n.icon size={20} strokeWidth={2} /> : settings.avatar}
               </span>
               <span>{n.label}</span>
             </NavLink>
@@ -49,15 +52,18 @@ export default function Layout() {
           aria-label={theme === 'dark' ? 'Skift til lys tilstand' : 'Skift til mørk tilstand'}
           title={theme === 'dark' ? 'Lys tilstand' : 'Mørk tilstand'}
         >
-          {theme === 'dark' ? '☀️' : '🌙'}
+          {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
       </header>
       <main className="main">
         {/* key: fejlsiden nulstilles, når man navigerer videre */}
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </main>
+      <Toaster />
     </div>
   );
 }

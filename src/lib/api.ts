@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { prepareImage } from './image';
+import { prepareImage, thumbnailFromBlob } from './image';
 import { readPhotoMeta, type PhotoMeta } from './exif';
 import { getSettings } from './account';
 import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
@@ -23,6 +23,11 @@ function check<T>(res: { data: T; error: unknown }): NonNullable<T> {
 // Cache, så samme billede får samme URL og browseren kan genbruge sin cache.
 const urlCache = new Map<string, { url: string; expires: number }>();
 
+/** Stien til et billedes miniature: abc.jpg → abc.thumb.jpg */
+export function thumbPath(path: string): string {
+  return path.replace(/\.jpg$/i, '') + '.thumb.jpg';
+}
+
 async function signedUrls(paths: string[]): Promise<Map<string, string>> {
   const now = Date.now();
   const result = new Map<string, string>();
@@ -45,9 +50,38 @@ async function signedUrls(paths: string[]): Promise<Map<string, string>> {
   return result;
 }
 
+// Miniaturer, vi ved ikke findes (ældre billeder) – så vi ikke spørger igen
+const noThumb = new Set<string>();
+
+/**
+ * Link til miniaturen for hvert billede – eller til originalen, hvis billedet
+ * er uploadet, før appen lavede miniaturer.
+ */
+async function thumbUrls(paths: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(paths)];
+  const tryThumbs = unique.filter((p) => !noThumb.has(p));
+  const thumbs = tryThumbs.length ? await signedUrls(tryThumbs.map(thumbPath)) : new Map<string, string>();
+  const result = new Map<string, string>();
+  const fallback: string[] = [];
+  for (const p of unique) {
+    const t = thumbs.get(thumbPath(p));
+    if (t) result.set(p, t);
+    else {
+      noThumb.add(p);
+      fallback.push(p);
+    }
+  }
+  if (fallback.length) for (const [p, url] of await signedUrls(fallback)) result.set(p, url);
+  return result;
+}
+
 async function withUrls(photos: Photo[]): Promise<PhotoWithUrl[]> {
-  const urls = await signedUrls(photos.map((p) => p.storage_path));
-  return photos.map((p) => ({ ...p, url: urls.get(p.storage_path) ?? '' }));
+  const paths = photos.map((p) => p.storage_path);
+  const [urls, thumbs] = await Promise.all([signedUrls(paths), thumbUrls(paths)]);
+  return photos.map((p) => {
+    const url = urls.get(p.storage_path) ?? '';
+    return { ...p, url, thumb_url: thumbs.get(p.storage_path) ?? url };
+  });
 }
 
 // Sørger for, at nye felter altid har en værdi – også hvis databasen endnu
@@ -101,7 +135,7 @@ export async function listPlaces(): Promise<PlaceSummary[]> {
   ) as unknown as PlaceRow[];
 
   const coverPaths = rows.map((r) => r.cover[0]?.storage_path).filter((p): p is string => Boolean(p));
-  const urls = coverPaths.length ? await signedUrls(coverPaths) : new Map<string, string>();
+  const urls = coverPaths.length ? await thumbUrls(coverPaths) : new Map<string, string>();
 
   return rows.map(({ photo_count, cover, ...place }) => ({
     ...normalize(place),
@@ -145,7 +179,7 @@ export async function listPlacesWithPhotos(photosPerPlace = 8): Promise<PlaceWit
   ) as unknown as Row[];
 
   const paths = rows.flatMap((r) => r.pics.map((p) => p.storage_path));
-  const urls = paths.length ? await signedUrls(paths) : new Map<string, string>();
+  const urls = paths.length ? await thumbUrls(paths) : new Map<string, string>();
   return rows.map(({ photo_count, pics, ...place }) => ({
     ...normalize(place),
     photo_count: photo_count[0]?.count ?? 0,
@@ -157,7 +191,8 @@ export async function deletePlace(id: string): Promise<void> {
   // Fjern først filerne – rækkerne i photos slettes automatisk (on delete cascade)
   const { data: photos, error } = await supabase.from('photos').select('storage_path').eq('place_id', id);
   if (error) throw error;
-  const paths = (photos ?? []).map((p) => p.storage_path as string);
+  // Både originaler og miniaturer (findes en miniature ikke, ignoreres den bare)
+  const paths = (photos ?? []).flatMap((p) => [p.storage_path as string, thumbPath(p.storage_path as string)]);
   if (paths.length) {
     const { error: rmErr } = await supabase.storage.from(BUCKET).remove(paths);
     if (rmErr) throw rmErr;
@@ -199,6 +234,11 @@ export async function uploadPhoto(
     .from(BUCKET)
     .upload(path, img.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
   if (upErr) throw upErr;
+  // Miniaturen er "nice to have": fejler den, vises originalen i stedet
+  const thumbUp = await supabase.storage
+    .from(BUCKET)
+    .upload(thumbPath(path), img.thumb, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true });
+  if (thumbUp.error) noThumb.add(path);
 
   const { data, error } = await supabase
     .from('photos')
@@ -213,7 +253,7 @@ export async function uploadPhoto(
     .select()
     .single();
   if (error) {
-    await supabase.storage.from(BUCKET).remove([path]); // ryd op, så der ikke ligger forældreløse filer
+    await supabase.storage.from(BUCKET).remove([path, thumbPath(path)]); // ryd op, så der ikke ligger forældreløse filer
     throw error;
   }
   const [photo] = await withUrls([data as Photo]);
@@ -226,11 +266,53 @@ export async function updatePhotoCaption(id: string, caption: string | null): Pr
 }
 
 export async function deletePhoto(photo: Photo): Promise<void> {
-  const { error } = await supabase.storage.from(BUCKET).remove([photo.storage_path]);
+  const { error } = await supabase.storage.from(BUCKET).remove([photo.storage_path, thumbPath(photo.storage_path)]);
   if (error) throw error;
   const { error: delErr } = await supabase.from('photos').delete().eq('id', photo.id);
   if (delErr) throw delErr;
   urlCache.delete(photo.storage_path);
+  urlCache.delete(thumbPath(photo.storage_path));
+}
+
+/**
+ * Laver miniaturer til billeder, der er uploadet før appen kunne det.
+ * Returnerer hvor mange der blev lavet.
+ */
+export async function createMissingThumbnails(onProgress: (done: number, total: number) => void): Promise<number> {
+  const all: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from('photos').select('storage_path').order('created_at').range(from, from + 999);
+    if (error) throw error;
+    all.push(...(data ?? []).map((r) => r.storage_path as string));
+    if (!data || data.length < 1000) break;
+  }
+  // Find dem uden miniature: et signeret link kan ikke laves til en fil, der ikke findes
+  const missing: string[] = [];
+  for (let i = 0; i < all.length; i += 200) {
+    const batch = all.slice(i, i + 200);
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(batch.map(thumbPath), 60);
+    if (error) throw error;
+    const ok = new Set((data ?? []).filter((d) => d.signedUrl).map((d) => d.path));
+    missing.push(...batch.filter((p) => !ok.has(thumbPath(p))));
+  }
+  let done = 0;
+  onProgress(0, missing.length);
+  for (const path of missing) {
+    const { data, error } = await supabase.storage.from(BUCKET).download(path);
+    if (!error && data) {
+      try {
+        const thumb = await thumbnailFromBlob(data);
+        const up = await supabase.storage
+          .from(BUCKET)
+          .upload(thumbPath(path), thumb, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true });
+        if (!up.error) noThumb.delete(path);
+      } catch {
+        // springer over – originalen vises stadig
+      }
+    }
+    onProgress(++done, missing.length);
+  }
+  return missing.length;
 }
 
 // ─── Rejser ──────────────────────────────────────────────────────────────

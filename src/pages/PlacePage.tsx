@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from '../lib/toast';
+import { ArrowLeft, MapPin, Pencil, Trash2 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../components/Modal';
+import { PageSkeleton } from '../components/Skeleton';
 import PlaceForm from '../components/PlaceForm';
 import PhotoUploader from '../components/PhotoUploader';
 import PhotoGallery from '../components/PhotoGallery';
@@ -100,6 +103,7 @@ export default function PlacePage() {
     if (!dateSuggestion) return;
     try {
       setPlace(await patchPlace(id, { visited_from: dateSuggestion.from, visited_to: dateSuggestion.to }));
+      toast('Datoerne er opdateret');
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -110,6 +114,7 @@ export default function PlacePage() {
   async function save(values: PlaceInput) {
     const updated = await updatePlace(id, values);
     setPlace(updated);
+    toast(place?.status === 'wishlist' && updated.status === 'visited' ? 'Flyttet til dine besøgte steder 🎉' : 'Stedet er gemt');
     setEditInitial(null);
   }
 
@@ -121,6 +126,7 @@ export default function PlacePage() {
     setDeleting(true);
     try {
       await deletePlace(id);
+      toast('Stedet er slettet');
       navigate('/', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -132,14 +138,14 @@ export default function PlacePage() {
     return (
       <div className="page">
         <Link to="/" className="back">
-          ← Tilbage til kortet
+          <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
         </Link>
         <p className="alert alert--error">Stedet kunne ikke hentes: {error}</p>
       </div>
     );
   }
 
-  if (!place) return <div className="page muted">Henter…</div>;
+  if (!place) return <PageSkeleton />;
 
   const wish = place.status === 'wishlist';
   const period = formatPeriod(place.visited_from, place.visited_to);
@@ -148,7 +154,7 @@ export default function PlacePage() {
   return (
     <div className="page">
       <Link to="/" className="back">
-        ← Tilbage til kortet
+        <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
       </Link>
 
       <header className="place-header">
@@ -176,10 +182,10 @@ export default function PlacePage() {
         </div>
         <div className="place-header__actions">
           <button className="btn" onClick={edit}>
-            Redigér
+            <Pencil size={16} aria-hidden="true" /> Redigér
           </button>
           <button className="btn btn--danger" onClick={remove} disabled={deleting}>
-            {deleting ? 'Sletter…' : 'Slet'}
+            <Trash2 size={16} aria-hidden="true" /> {deleting ? 'Sletter…' : 'Slet'}
           </button>
         </div>
       </header>
@@ -198,7 +204,7 @@ export default function PlacePage() {
             <span className="muted small block">Flyt stedet fra ønskelisten over til dine besøgte steder.</span>
           </span>
           <button className="btn btn--primary" onClick={markVisited}>
-            📍 Jeg har været her!
+            <MapPin size={16} aria-hidden="true" /> Jeg har været her!
           </button>
         </div>
       )}

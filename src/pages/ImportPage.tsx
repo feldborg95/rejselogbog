@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { ArrowLeft, Images, PartyPopper } from 'lucide-react';
+import { PageTitle, SectionTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
 import { createPlace, createTrip, errorMessage, listPlaces, listTrips, patchPlace, uploadPhoto } from '../lib/api';
 import { useUser } from '../lib/auth';
@@ -256,9 +258,9 @@ export default function ImportPage() {
   return (
     <div className="page page--medium">
       <Link to="/" className="back">
-        ← Tilbage til kortet
+        <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
       </Link>
-      <h1>📷 Importér billeder</h1>
+      <PageTitle icon={Images}>Importér billeder</PageTitle>
       <p className="muted">
         Vælg en masse feriebilleder på én gang. Appen læser, hvor og hvornår de er taget, og foreslår steder og datoer.
         Billederne gemmes uden GPS-data.
@@ -279,7 +281,9 @@ export default function ImportPage() {
           tabIndex={0}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
         >
-          <span className="dropzone__icon">🗺️📷</span>
+          <span className="dropzone__icon">
+            <Images size={36} strokeWidth={1.8} aria-hidden="true" />
+          </span>
           <strong>Vælg billeder</strong>
           <span className="muted small">Træk dem hertil, eller klik for at vælge – gerne mange på én gang</span>
           <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => start(e.target.files)} />
@@ -429,7 +433,7 @@ export default function ImportPage() {
 
       {phase === 'done' && (
         <div className="card">
-          <h2>🎉 Importen er færdig</h2>
+          <SectionTitle icon={PartyPopper}>Importen er færdig</SectionTitle>
           <ul className="rank">
             {results.map((r) => (
               <li key={r.placeId}>

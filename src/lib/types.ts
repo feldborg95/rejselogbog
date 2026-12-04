@@ -90,4 +90,6 @@ export interface Photo {
 
 export interface PhotoWithUrl extends Photo {
   url: string;
+  /** Lille udgave til oversigter (falder tilbage til url) */
+  thumb_url: string;
 }

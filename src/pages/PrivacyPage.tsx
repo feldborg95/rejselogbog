@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { PageTitle } from '../components/Title';
 import PrivacyInfo from '../components/PrivacyInfo';
 import { APP_NAME } from '../components/Layout';
 
@@ -7,9 +9,9 @@ export default function PrivacyPage() {
   return (
     <div className="page page--narrow">
       <Link to="/" className="back">
-        ← {APP_NAME}
+        <ArrowLeft size={16} aria-hidden="true" /> {APP_NAME}
       </Link>
-      <h1>🔒 Privatliv og dine data</h1>
+      <PageTitle icon={ShieldCheck}>Privatliv og dine data</PageTitle>
       <div className="card">
         <PrivacyInfo />
       </div>

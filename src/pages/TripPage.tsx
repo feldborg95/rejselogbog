@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from '../lib/toast';
+import { ArrowLeft, Luggage, Pencil, Trash2, X } from 'lucide-react';
+import { PageTitle } from '../components/Title';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../components/Modal';
+import { PageSkeleton } from '../components/Skeleton';
 import PlaceCard from '../components/PlaceCard';
 import WorldMap from '../components/WorldMap';
 import { NewTripForm } from './TripsPage';
@@ -68,6 +72,7 @@ export default function TripPage() {
     if (!confirm(`Slet rejsen "${trip?.name}"? Stederne og billederne bliver liggende.`)) return;
     try {
       await deleteTrip(id);
+      toast('Rejsen er slettet – stederne er bevaret');
       navigate('/rejser', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -78,23 +83,23 @@ export default function TripPage() {
     return (
       <div className="page">
         <Link to="/rejser" className="back">
-          ← Alle rejser
+          <ArrowLeft size={16} aria-hidden="true" /> Alle rejser
         </Link>
         <p className="alert alert--error">Rejsen kunne ikke hentes: {error}</p>
       </div>
     );
   }
-  if (!trip) return <div className="page muted">Henter…</div>;
+  if (!trip) return <PageSkeleton />;
 
   return (
     <div className="page">
       <Link to="/rejser" className="back">
-        ← Alle rejser
+        <ArrowLeft size={16} aria-hidden="true" /> Alle rejser
       </Link>
 
       <header className="place-header">
         <div>
-          <h1>🧳 {trip.name}</h1>
+          <PageTitle icon={Luggage}>{trip.name}</PageTitle>
           <p className="muted">
             {[
               formatPeriod(s.from, s.to),
@@ -111,10 +116,10 @@ export default function TripPage() {
         </div>
         <div className="place-header__actions">
           <button className="btn" onClick={() => setEditing(true)}>
-            Redigér
+            <Pencil size={16} aria-hidden="true" /> Redigér
           </button>
           <button className="btn btn--danger" onClick={remove}>
-            Slet
+            <Trash2 size={16} aria-hidden="true" /> Slet
           </button>
         </div>
       </header>
@@ -138,7 +143,7 @@ export default function TripPage() {
                 <div className="route__stop">
                   <PlaceCard place={p} prefix={String(i + 1)} />
                   <button className="icon-btn" title="Fjern fra rejsen" aria-label={`Fjern ${p.name} fra rejsen`} onClick={() => removePlace(p.id)}>
-                    ✕
+                    <X size={18} />
                   </button>
                 </div>
               </li>
@@ -171,6 +176,7 @@ export default function TripPage() {
             onCancel={closeEdit}
             onSubmit={async (values) => {
               setTrip(await updateTrip(id, values));
+              toast('Rejsen er gemt');
               setEditing(false);
             }}
           />
