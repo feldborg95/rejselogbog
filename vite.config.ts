@@ -10,7 +10,7 @@ export default defineConfig({
       output: {
         // Biblioteker i egne filer: de ændrer sig sjældent, så browseren kan
         // genbruge dem fra sin cache, når appen opdateres
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
             { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Hourglass, Route, Star, Trophy } from 'lucide-react';
+import { ChevronRight, Hourglass, Route, Sparkles, Star, Trophy } from 'lucide-react';
 import { CalendarDays, ChartColumn, Compass, Globe, Heart, History, Map as MapIcon, Tags } from 'lucide-react';
 import { PageTitle, SectionTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
@@ -135,6 +135,15 @@ export default function StatsPage() {
         Tal på dine eventyr.
         {skipHome && ' Dit hjemland tælles ikke med i landene (kan ændres under Profil).'}
       </p>
+
+      <Link to="/rejsear" className="year-banner">
+        <Sparkles size={22} aria-hidden="true" />
+        <span>
+          <strong>Se dit rejseår</strong>
+          <span className="small block">Årets lande, kilometer og højdepunkter – og et billede, du kan dele</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" />
+      </Link>
 
       <div className="stats stats--large">
         <div>

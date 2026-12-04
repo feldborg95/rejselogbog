@@ -15,6 +15,7 @@ const TimelinePage = lazy(() => import('./pages/TimelinePage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const ImportPage = lazy(() => import('./pages/ImportPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const YearPage = lazy(() => import('./pages/YearPage'));
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import { useApplyTheme } from './lib/prefs';
@@ -50,6 +51,8 @@ function Routing() {
         <Route path="rejser/:id" element={<TripPage />} />
         <Route path="tidslinje" element={<TimelinePage />} />
         <Route path="statistik" element={<StatsPage />} />
+        <Route path="rejsear" element={<YearPage />} />
+        <Route path="rejsear/:year" element={<YearPage />} />
         <Route path="importer" element={<ImportPage />} />
         <Route path="privatliv" element={<PrivacyPage />} />
         <Route path="profil" element={<ProfilePage />} />

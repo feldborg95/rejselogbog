@@ -77,6 +77,11 @@ export default function TimelinePage() {
                   {plural(list.length, 'sted', 'steder')}
                   {countries ? ` · ${plural(countries, 'land', 'lande')}` : ''}
                 </span>
+                {year !== 'Uden dato' && (
+                  <Link to={`/rejsear/${year}`} className="timeline__year-link small">
+                    Årsoverblik →
+                  </Link>
+                )}
               </h2>
               {list.map((p) => {
                 const n = nights(p.visited_from, p.visited_to);

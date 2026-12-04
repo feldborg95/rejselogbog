@@ -1,0 +1,67 @@
+# Kører ved hver ændring: typecheck, build og alle tests.
+# Database- og browsertestene kører mod en rigtig Supabase, der startes lokalt
+# i Docker på GitHubs maskine – ingen hemmelige nøgler eller testprojekter nødvendige.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, build og unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:unit
+
+  integration:
+    name: Database- og browsertests (rigtig Supabase)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Start lokal Supabase
+        run: npx supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Kør schema.sql (to gange – den skal kunne køres igen)
+        run: |
+          npm run db:schema
+          npm run db:schema
+
+      - name: Database-tests (sikkerhed og datafunktioner)
+        run: npm run test:db
+
+      - name: Installér browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browsertests (hele brugerrejsen)
+        run: npm run test:e2e
+
+      - name: Gem rapport ved fejl
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

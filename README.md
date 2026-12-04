@@ -20,6 +20,7 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Dine data er dine**: download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
 - **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
 - **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
+- **Dit rejseår**: et flot årsoverblik (`/rejsear`) med lande, km, nye lande, måned for måned og højdepunkter – og et billede, du kan gemme eller dele
 - **Statistik**: lande, % af verden, verdensdele, km rejst, længste tur, flest besøgte land, yderpunkter, favoritter og "dengang for et år siden"
 - Billederne er private: kun du kan se dine egne, sikret med Row Level Security i databasen
 
@@ -83,6 +84,24 @@ npm run dev
 
 Når appen får nye funktioner, kan det kræve ændringer i databasen. Kør så hele [`supabase/schema.sql`](supabase/schema.sql)
 igen i SQL Editor. Filen kan køres flere gange, og dine data bliver ikke rørt.
+
+## Tests
+
+Der er tre slags tests, og de kører automatisk på GitHub ved hver ændring (se fanen **Actions**):
+
+| Kommando | Hvad testes | Kræver |
+| --- | --- | --- |
+| `npm run test:unit` | Beregninger: afstande, gruppering af billeder, minder, rejseår, datoer | Intet |
+| `npm run test:db` | Sikkerhed (kan man se andres data?), appens forespørgsler, eksport og sletning af konto – mod en rigtig database | Lokal Supabase |
+| `npm run test:e2e` | Hele brugerrejsen i en rigtig browser: opret profil, pins, billeder, rejser, tidslinje, rejseår, eksport, slet konto | Lokal Supabase |
+
+Den lokale Supabase kører i Docker og startes med:
+
+```bash
+npm run db:start
+```
+
+Den stoppes igen med `npm run db:stop`. Testene opretter og sletter selv deres testbrugere.
 
 ## Projektstruktur
 
