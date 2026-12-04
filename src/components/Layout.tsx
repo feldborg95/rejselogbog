@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import ErrorBoundary from './ErrorBoundary';
+import { setPrefs, useResolvedTheme } from '../lib/prefs';
 
 export const APP_NAME = 'Rejselogbog';
 
@@ -13,6 +14,7 @@ const NAV = [
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const theme = useResolvedTheme();
   return (
     <div className="app">
       <header className="topbar">
@@ -31,6 +33,14 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <button
+          className="icon-btn theme-toggle"
+          onClick={() => setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}
+          aria-label={theme === 'dark' ? 'Skift til lys tilstand' : 'Skift til mørk tilstand'}
+          title={theme === 'dark' ? 'Lys tilstand' : 'Mørk tilstand'}
+        >
+          {theme === 'dark' ? '☀️' : '🌙'}
+        </button>
       </header>
       <main className="main">
         {/* key: fejlsiden nulstilles, når man navigerer videre */}

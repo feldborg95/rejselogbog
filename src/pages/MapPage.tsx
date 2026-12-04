@@ -9,6 +9,7 @@ import { createPlace, errorMessage, listPlaces, listTrips } from '../lib/api';
 import { flagEmoji, reverseGeocode, type GeoResult } from '../lib/geocode';
 import { formatPeriod } from '../lib/format';
 import { onThisDay, tagLabel } from '../lib/travel';
+import { WORLD_COUNTRIES } from '../lib/continents';
 import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
 
 type View = 'all' | 'visited' | 'wishlist';
@@ -126,9 +127,15 @@ export default function MapPage() {
   return (
     <div className="map-page">
       <section className="map-page__map">
-        <WorldMap places={visible} trips={trips} onMapClick={onMapClick} pending={draft} focus={focus} />
+        <WorldMap places={visible} countryPlaces={all} trips={trips} onMapClick={onMapClick} pending={draft} focus={focus} />
         <div className="map-page__hint">{locating ? 'Finder stedet…' : 'Klik på kortet for at sætte en pin'}</div>
         <div className="map-legend">
+          {stats.countries > 0 && (
+            <span className="map-legend__world" title={`${stats.countries} af ${WORLD_COUNTRIES} lande`}>
+              🌍 <strong>{((stats.countries / WORLD_COUNTRIES) * 100).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %</strong> af
+              verden
+            </span>
+          )}
           <span>
             <i className="dot dot--visited" /> Besøgt
           </span>

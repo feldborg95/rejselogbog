@@ -6,10 +6,12 @@ import { flagEmoji } from '../lib/geocode';
 import { formatMonth, nights, plural } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { COUNTRIES, countryName } from '../lib/countries';
+import { setPrefs, usePrefs, type ThemePref } from '../lib/prefs';
 import type { PlaceSummary, Profile } from '../lib/types';
 
 export default function ProfilePage() {
   const user = useUser();
+  const prefs = usePrefs();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [places, setPlaces] = useState<PlaceSummary[]>([]);
   const [name, setName] = useState('');
@@ -155,6 +157,32 @@ export default function ProfilePage() {
           </div>
         </form>
         {msg && <p className={`alert alert--${msg.kind}`}>{msg.text}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Udseende</h2>
+        <div className="segmented" role="radiogroup" aria-label="Tema">
+          {(
+            [
+              ['system', '💻 Som enheden'],
+              ['light', '☀️ Lys'],
+              ['dark', '🌙 Mørk'],
+            ] as [ThemePref, string][]
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              role="radio"
+              aria-checked={prefs.theme === value}
+              className={prefs.theme === value ? 'on' : ''}
+              onClick={() => setPrefs({ theme: value })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="muted small" style={{ marginTop: '0.5rem', marginBottom: 0 }}>
+          "Som enheden" følger din telefons eller computers indstilling. Korttype (kort/satellit) vælger du direkte på kortet.
+        </p>
       </section>
 
       <button className="btn btn--block" onClick={() => supabase.auth.signOut()}>

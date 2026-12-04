@@ -7,6 +7,8 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { chronological, formatKm, routeKm } from '../lib/travel';
 import StarRating from './StarRating';
+import CountryLayer from './CountryLayer';
+import { setPrefs, usePrefs, useResolvedTheme } from '../lib/prefs';
 
 // Egne SVG-pins i stedet for Leaflets standardikon (som kræver ekstra billedfiler)
 function pinIcon(variant: 'place' | 'pending' | 'active' | 'wish') {
@@ -41,6 +43,8 @@ interface Props {
   compact?: boolean;
   /** Rejser – steder med samme rejse forbindes med en rute */
   trips?: TripRef[];
+  /** Steder, hvis lande skal farves (standard: places). Så filtre ikke "affarver" lande. */
+  countryPlaces?: PlaceSummary[];
 }
 
 function ClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
@@ -76,7 +80,24 @@ function FlyTo({ focus }: { focus: Props['focus'] }) {
   return null;
 }
 
-export default function WorldMap({ places, onMapClick, pending, focus, compact, trips = [] }: Props) {
+export default function WorldMap({ places, onMapClick, pending, focus, compact, trips = [], countryPlaces }: Props) {
+  const prefs = usePrefs();
+  const theme = useResolvedTheme();
+  const satellite = prefs.base === 'satellite';
+
+  // Lande at farve: besøgte (med antal steder) og lande kun på ønskelisten
+  const source = countryPlaces ?? places;
+  const countries = useMemo(() => {
+    const visited = new Map<string, number>();
+    const wishes = new Set<string>();
+    for (const p of source) {
+      if (!p.country_code) continue;
+      if (p.status === 'visited') visited.set(p.country_code, (visited.get(p.country_code) ?? 0) + 1);
+    }
+    for (const p of source) if (p.country_code && p.status === 'wishlist' && !visited.has(p.country_code)) wishes.add(p.country_code);
+    return { visited, wishes };
+  }, [source]);
+
   // Sorter så det fokuserede sted tegnes øverst
   const sorted = useMemo(
     () => [...places].sort((a, b) => Number(a.id === focus?.id) - Number(b.id === focus?.id)),
@@ -104,6 +125,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
   }, [places, trips]);
 
   return (
+    <div className={`map-wrap${theme === 'dark' && !satellite ? ' map-wrap--dark' : ''}`}>
     <MapContainer
       className="map"
       center={[30, 10]}
@@ -116,11 +138,30 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         [85, Infinity],
       ]}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
-      />
+      {satellite ? (
+        <>
+          <TileLayer
+            key="sat"
+            attribution="Satellit &copy; Esri, Maxar, Earthstar Geographics"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            maxZoom={19}
+          />
+          {/* Grænser og bynavne oven på satellitbilledet */}
+          <TileLayer
+            key="sat-labels"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+            maxZoom={19}
+          />
+        </>
+      ) : (
+        <TileLayer
+          key="osm"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+        />
+      )}
+      {prefs.countries && <CountryLayer visited={countries.visited} wishes={countries.wishes} satellite={satellite} />}
       <FitToPlaces places={places} compact={compact} />
       <FlyTo focus={focus} />
       {onMapClick && <ClickHandler onClick={onMapClick} />}
@@ -166,5 +207,26 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
 
       {pending && <Marker position={[pending.lat, pending.lng]} icon={ICONS.pending} />}
     </MapContainer>
+      {!compact && (
+        <div className="map-controls">
+          <div className="map-controls__group" role="radiogroup" aria-label="Korttype">
+            <button role="radio" aria-checked={!satellite} className={!satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'map' })}>
+              🗺️ Kort
+            </button>
+            <button role="radio" aria-checked={satellite} className={satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'satellite' })}>
+              🛰️ Satellit
+            </button>
+          </div>
+          <button
+            className={`map-controls__toggle${prefs.countries ? ' on' : ''}`}
+            aria-pressed={prefs.countries}
+            onClick={() => setPrefs({ countries: !prefs.countries })}
+            title="Farv de lande, du har besøgt"
+          >
+            🎨 Farv lande
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

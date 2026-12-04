@@ -14,6 +14,23 @@
   --radius: 12px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.06);
   --topbar: 56px;
+  --surface-2: #f0eee8;
+  --surface-3: #e7e5df;
+  --border-strong: #cfccc2;
+  --glass: rgb(255 255 255 / 0.92);
+  --primary-hover: #0b5c56;
+  --primary-softer: #f0fdfa;
+  --info-soft: #e0f2fe;
+  --info-hover: #bae6fd;
+  --info-text: #075985;
+  --memory-a: #fff7ed;
+  --memory-b: #fef3c7;
+  --memory-border: #fed7aa;
+  --memory-text: #9a3412;
+  --success-text: #05603a;
+  --map-bg: #aad3df;
+  --auth-a: #ccfbf1;
+  --auth-b: #ffedd5;
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   line-height: 1.5;
@@ -55,7 +72,7 @@ img {
   display: block;
 }
 code {
-  background: #eceae3;
+  background: var(--surface-3);
   padding: 0.1em 0.35em;
   border-radius: 4px;
 }
@@ -90,7 +107,7 @@ code {
   gap: 1rem;
   padding: 0 1rem;
   padding-top: env(safe-area-inset-top);
-  background: rgb(255 255 255 / 0.92);
+  background: var(--glass);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
@@ -116,7 +133,7 @@ code {
 }
 .topnav a:hover {
   color: var(--text);
-  background: #f0eee8;
+  background: var(--surface-2);
 }
 .topnav a.active {
   color: var(--primary-dark);
@@ -146,7 +163,7 @@ code {
   white-space: nowrap;
 }
 .btn:hover:not(:disabled) {
-  background: #f3f2ed;
+  background: var(--surface-2);
 }
 .btn:disabled {
   opacity: 0.6;
@@ -158,7 +175,7 @@ code {
   color: #fff;
 }
 .btn--primary:hover:not(:disabled) {
-  background: var(--primary-dark);
+  background: var(--primary-hover);
 }
 .btn--danger {
   color: var(--danger);
@@ -201,7 +218,7 @@ select {
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
 }
 input:focus,
@@ -243,7 +260,7 @@ textarea {
   align-items: center;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   padding-left: 0.7rem;
 }
 .input-with-prefix input,
@@ -290,7 +307,7 @@ select {
 }
 .alert--success {
   background: var(--success-soft);
-  color: #05603a;
+  color: var(--success-text);
 }
 
 .card {
@@ -314,7 +331,7 @@ select {
 .map {
   width: 100%;
   height: 100%;
-  background: #aad3df;
+  background: var(--map-bg);
 }
 .map-page__hint {
   position: absolute;
@@ -419,7 +436,7 @@ select {
   height: 64px;
   border-radius: 8px;
   overflow: hidden;
-  background: #eceae3;
+  background: var(--surface-3);
   display: grid;
   place-items: center;
   font-size: 1.8rem;
@@ -515,7 +532,7 @@ select {
   padding: 0.25rem;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -679,7 +696,7 @@ select {
   align-items: center;
   gap: 0.3rem;
   padding: 1.5rem 1rem;
-  border: 2px dashed #c9c6bc;
+  border: 2px dashed var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   cursor: pointer;
@@ -689,7 +706,7 @@ select {
 .dropzone:hover,
 .dropzone--over {
   border-color: var(--primary);
-  background: #f0fdfa;
+  background: var(--primary-softer);
 }
 .dropzone__icon {
   font-size: 2rem;
@@ -697,7 +714,7 @@ select {
 .progress {
   width: min(320px, 100%);
   height: 8px;
-  background: #e7e5df;
+  background: var(--surface-3);
   border-radius: 999px;
   overflow: hidden;
   margin-bottom: 0.3rem;
@@ -723,7 +740,7 @@ select {
   border-radius: 8px;
   overflow: hidden;
   cursor: zoom-in;
-  background: #e7e5df;
+  background: var(--surface-3);
 }
 .gallery__item img {
   width: 100%;
@@ -840,8 +857,8 @@ select {
   justify-content: center;
   gap: 1.5rem;
   padding: 2rem 1rem;
-  background: radial-gradient(circle at 20% 10%, #ccfbf1 0, transparent 45%),
-    radial-gradient(circle at 90% 90%, #ffedd5 0, transparent 45%), var(--bg);
+  background: radial-gradient(circle at 20% 10%, var(--auth-a) 0, transparent 45%),
+    radial-gradient(circle at 90% 90%, var(--auth-b) 0, transparent 45%), var(--bg);
 }
 .auth__hero {
   text-align: center;
@@ -860,7 +877,7 @@ select {
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #f0eee8;
+  background: var(--surface-2);
   border-radius: 8px;
   padding: 3px;
   margin-bottom: 1.25rem;
@@ -876,7 +893,7 @@ select {
   color: var(--muted);
 }
 .tabs button[aria-selected='true'] {
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
 }
@@ -921,7 +938,7 @@ select {
     grid-template-columns: repeat(5, 1fr);
     gap: 0;
     padding: 0.25rem 0.25rem max(0.25rem, env(safe-area-inset-bottom));
-    background: rgb(255 255 255 / 0.96);
+    background: var(--glass);
     backdrop-filter: blur(8px);
     border-top: 1px solid var(--border);
   }
@@ -943,10 +960,9 @@ select {
     padding-bottom: calc(var(--bottomnav) + env(safe-area-inset-bottom));
   }
   .topbar {
-    justify-content: center;
     /* backdrop-filter ville låse den faste bundmenu fast i toppen */
     backdrop-filter: none;
-    background: #fff;
+    background: var(--surface);
   }
 }
 
@@ -961,7 +977,7 @@ select {
   font-size: 0.85rem;
 }
 .stars__off {
-  color: #d6d3cb;
+  color: var(--border-strong);
 }
 .stars--input button {
   border: none;
@@ -969,7 +985,7 @@ select {
   padding: 0 0.1rem;
   font-size: 1.8rem;
   line-height: 1;
-  color: #d6d3cb;
+  color: var(--border-strong);
   cursor: pointer;
   transition: transform 0.1s, color 0.1s;
 }
@@ -988,7 +1004,7 @@ select {
 }
 .chip {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
   font: inherit;
@@ -1012,7 +1028,7 @@ select {
 }
 .chip--static {
   cursor: default;
-  background: #f3f2ed;
+  background: var(--surface-2);
 }
 .chip--static:hover {
   border-color: var(--border);
@@ -1034,12 +1050,12 @@ select {
   color: var(--wish);
 }
 .tag--trip {
-  background: #e0f2fe;
-  color: #075985;
+  background: var(--info-soft);
+  color: var(--info-text);
   margin-left: 0;
 }
 .tag--trip:hover {
-  background: #bae6fd;
+  background: var(--info-hover);
 }
 
 /* Formular-felter uden <label> */
@@ -1058,7 +1074,7 @@ select {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  background: #f0eee8;
+  background: var(--surface-2);
   border-radius: 10px;
   padding: 3px;
   gap: 2px;
@@ -1075,7 +1091,7 @@ select {
   white-space: nowrap;
 }
 .segmented button.on {
-  background: #fff;
+  background: var(--surface);
   color: var(--primary-dark);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
 }
@@ -1098,7 +1114,7 @@ select {
   z-index: 500;
   display: flex;
   gap: 0.75rem;
-  background: rgb(255 255 255 / 0.92);
+  background: var(--glass);
   padding: 0.3rem 0.65rem;
   border-radius: 8px;
   font-size: 0.78rem;
@@ -1191,8 +1207,8 @@ select {
 
 /* "Dengang for et år siden" */
 .memory {
-  background: linear-gradient(135deg, #fff7ed, #fef3c7);
-  border: 1px solid #fed7aa;
+  background: linear-gradient(135deg, var(--memory-a), var(--memory-b));
+  border: 1px solid var(--memory-border);
   border-radius: var(--radius);
   padding: 0.75rem;
   display: flex;
@@ -1202,7 +1218,7 @@ select {
 .memory__label {
   font-weight: 600;
   font-size: 0.9rem;
-  color: #9a3412;
+  color: var(--memory-text);
 }
 .memory__item {
   display: flex;
@@ -1229,7 +1245,7 @@ select {
   margin-top: 1rem;
 }
 .memory--stats h2 {
-  color: #9a3412;
+  color: var(--memory-text);
   margin: 0;
 }
 
@@ -1254,7 +1270,7 @@ select {
   margin-bottom: 1rem;
   border-radius: var(--radius);
   background: var(--wish-soft);
-  border: 1px solid #ddd6fe;
+  border: 1px solid var(--wish-border);
 }
 
 /* Rejser */
@@ -1292,7 +1308,7 @@ select {
 }
 .trip-card__cover {
   height: 150px;
-  background: linear-gradient(135deg, #ccfbf1, #e0f2fe);
+  background: linear-gradient(135deg, #ccfbf1, var(--info-soft));
   display: grid;
   place-items: center;
   font-size: 2rem;
@@ -1367,7 +1383,7 @@ select {
   flex: none;
   padding: 0.25rem 0.7rem;
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   text-decoration: none;
   font-weight: 600;
@@ -1408,7 +1424,7 @@ select {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--primary);
   display: grid;
   place-items: center;
@@ -1447,7 +1463,7 @@ select {
   aspect-ratio: 1;
   border-radius: 8px;
   overflow: hidden;
-  background: #e7e5df;
+  background: var(--surface-3);
 }
 .timeline__photos img {
   width: 100%;
@@ -1490,8 +1506,8 @@ select {
   gap: 0.35rem;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  background: #f3f2ed;
-  color: #a8a49a;
+  background: var(--surface-2);
+  color: var(--muted);
   font-size: 0.85rem;
 }
 .continents li:not(.on) .continents__icon {
@@ -1544,7 +1560,7 @@ a.stat-card:hover {
 }
 .bars__track {
   height: 14px;
-  background: #f0eee8;
+  background: var(--surface-2);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -1575,7 +1591,7 @@ a.stat-card:hover {
   align-items: center;
   gap: 0.5rem;
   padding: 0.4rem 0;
-  border-bottom: 1px solid #f0eee8;
+  border-bottom: 1px solid var(--surface-2);
 }
 .rank li:last-child {
   border-bottom: none;
@@ -1592,4 +1608,154 @@ a.stat-card:hover {
   padding: 0.75rem;
   border-radius: 8px;
   font-size: 0.85rem;
+}
+
+/* ═══ Mørk tilstand ═══ */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1415;
+  --surface: #182022;
+  --surface-2: #222b2d;
+  --surface-3: #2b3537;
+  --text: #e5ebeb;
+  --muted: #94a3a4;
+  --border: #2d393b;
+  --border-strong: #46534f;
+  --glass: rgb(24 32 34 / 0.92);
+  --primary: #14b8a6;
+  --primary-hover: #0d9488;
+  --primary-dark: #5eead4;
+  --primary-soft: #11403c;
+  --primary-softer: #142b2a;
+  --danger: #f97066;
+  --danger-soft: #3d1a17;
+  --success-soft: #10301f;
+  --success-text: #75e0a7;
+  --wish: #a78bfa;
+  --wish-soft: #2a2148;
+  --wish-border: #463a78;
+  --info-soft: #0c2a3d;
+  --info-hover: #12405c;
+  --info-text: #7dd3fc;
+  --memory-a: #2a1c10;
+  --memory-b: #2a2410;
+  --memory-border: #5c3b17;
+  --memory-text: #fdba74;
+  --map-bg: #1b2a33;
+  --auth-a: #0f3a36;
+  --auth-b: #3a2510;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+}
+/* Mørk tekst på den lyse turkis knap giver bedre kontrast */
+[data-theme='dark'] .btn--primary,
+[data-theme='dark'] .place-card__num,
+[data-theme='dark'] .map-controls__group button.on {
+  color: #04201d;
+}
+
+/* Leaflet-elementer i mørk tilstand */
+[data-theme='dark'] .leaflet-popup-content-wrapper,
+[data-theme='dark'] .leaflet-popup-tip,
+[data-theme='dark'] .leaflet-tooltip {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+[data-theme='dark'] .leaflet-tooltip-top::before {
+  border-top-color: var(--surface);
+}
+[data-theme='dark'] .leaflet-bar a {
+  background: var(--surface);
+  color: var(--text);
+  border-bottom-color: var(--border);
+}
+[data-theme='dark'] .leaflet-control-attribution {
+  background: rgb(24 32 34 / 0.8) !important;
+  color: var(--muted);
+}
+[data-theme='dark'] .leaflet-control-attribution a,
+[data-theme='dark'] .leaflet-popup-content a.popup {
+  color: var(--text) !important;
+}
+/* Mørkt gadekort: OpenStreetMap har intet mørkt tema, så fliserne inverteres */
+.map-wrap--dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.55);
+}
+
+/* ═══ Kortkontroller og farvede lande ═══ */
+.map-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.map-controls {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 1.75rem;
+  z-index: 500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.map-controls__group {
+  display: flex;
+  background: var(--glass);
+  border-radius: 8px;
+  padding: 2px;
+  box-shadow: var(--shadow);
+}
+.map-controls button {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.map-controls__group button.on {
+  background: var(--primary);
+  color: #fff;
+}
+.map-controls .map-controls__toggle {
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  border-radius: 8px;
+}
+.map-controls .map-controls__toggle.on {
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+.map-legend__world strong {
+  color: var(--primary-dark);
+}
+.country-tooltip {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.country-tooltip small {
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .map-page__hint {
+    bottom: 4.25rem;
+  }
+  .map-legend {
+    flex-wrap: wrap;
+    max-width: 62%;
+    justify-content: flex-end;
+    row-gap: 0.15rem;
+  }
+}
+
+/* Tema-knap i topbaren */
+.topnav {
+  margin-left: auto;
+}
+.theme-toggle {
+  flex: none;
 }

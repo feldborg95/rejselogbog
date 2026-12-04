@@ -14,6 +14,8 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Ønskeliste**: lilla pins for steder, du drømmer om. Med "Jeg har været her!" flyttes de over til dine besøgte steder
 - **Tidslinje**: alle dine rejser år for år med billeder, så den fungerer som en rejsedagbog
 - **Stjerner og mærker** (strand, storby, vandring, mad …). Kortet kan filtreres efter dem
+- **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
+- **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
 - **Statistik**: lande, % af verden, verdensdele, km rejst, længste tur, flest besøgte land, yderpunkter, favoritter og "dengang for et år siden"
 - Billederne er private: kun du kan se dine egne, sikret med Row Level Security i databasen
 
@@ -95,4 +97,6 @@ vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning
 ## Tredjepartstjenester
 
 - Kortfliser: © OpenStreetMap-bidragydere (gratis, ingen API-nøgle, til let/personlig brug)
+- Satellitbilleder: © Esri, Maxar, Earthstar Geographics (Esri World Imagery)
+- Landegrænser: Natural Earth (public domain), forenklet med `scripts/slim-countries.cjs` til `public/countries.json`
 - Stedsøgning: OpenStreetMap Nominatim (max ca. 1 søgning i sekundet, hvilket appen overholder)

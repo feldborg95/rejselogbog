@@ -11,6 +11,7 @@ import TimelinePage from './pages/TimelinePage';
 import StatsPage from './pages/StatsPage';
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
+import { useApplyTheme } from './lib/prefs';
 
 function Routing() {
   const { session, loading, recovering } = useAuth();
@@ -50,6 +51,7 @@ function SetupNotice() {
 }
 
 export default function App() {
+  useApplyTheme();
   if (!isConfigured) return <SetupNotice />;
   return (
     <AuthProvider>
