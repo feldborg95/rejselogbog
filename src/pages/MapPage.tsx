@@ -3,11 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import WorldMap from '../components/WorldMap';
 import PlaceSearch from '../components/PlaceSearch';
 import PlaceForm from '../components/PlaceForm';
+import PlaceCard from '../components/PlaceCard';
 import Modal from '../components/Modal';
-import { createPlace, errorMessage, listPlaces } from '../lib/api';
+import { createPlace, errorMessage, listPlaces, listTrips } from '../lib/api';
 import { flagEmoji, reverseGeocode, type GeoResult } from '../lib/geocode';
-import { formatPeriod, plural } from '../lib/format';
-import type { PlaceInput, PlaceSummary } from '../lib/types';
+import { formatPeriod } from '../lib/format';
+import { onThisDay, tagLabel } from '../lib/travel';
+import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
+
+type View = 'all' | 'visited' | 'wishlist';
 
 function fromGeo(r: GeoResult): PlaceInput {
   return {
@@ -19,57 +23,98 @@ function fromGeo(r: GeoResult): PlaceInput {
     visited_from: null,
     visited_to: null,
     notes: null,
+    trip_id: null,
+    status: 'visited',
+    rating: null,
+    tags: [],
   };
 }
 
 export default function MapPage() {
   const navigate = useNavigate();
   const [places, setPlaces] = useState<PlaceSummary[] | null>(null);
+  const [trips, setTrips] = useState<Trip[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<PlaceInput | null>(null);
   const [focus, setFocus] = useState<{ id?: string; lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
-  const [filter, setFilter] = useState('');
+
+  // Filtre
+  const [query, setQuery] = useState('');
+  const [view, setView] = useState<View>('all');
+  const [tags, setTags] = useState<string[]>([]);
+  const [minRating, setMinRating] = useState(0);
 
   useEffect(() => {
     listPlaces()
       .then(setPlaces)
       .catch((err) => setError(errorMessage(err)));
+    listTrips()
+      .then(setTrips)
+      .catch(() => setTrips([]));
   }, []);
 
-  const stats = useMemo(() => {
-    const list = places ?? [];
-    return {
-      places: list.length,
-      countries: new Set(list.map((p) => p.country_code).filter(Boolean)).size,
-      photos: list.reduce((n, p) => n + p.photo_count, 0),
-    };
-  }, [places]);
+  const all = useMemo(() => places ?? [], [places]);
+  const visited = useMemo(() => all.filter((p) => p.status === 'visited'), [all]);
+
+  const stats = useMemo(
+    () => ({
+      places: visited.length,
+      countries: new Set(visited.map((p) => p.country_code).filter(Boolean)).size,
+      photos: visited.reduce((n, p) => n + p.photo_count, 0),
+      wishes: all.length - visited.length,
+    }),
+    [all, visited],
+  );
+
+  const usedTags = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const p of all) for (const t of p.tags) count.set(t, (count.get(t) ?? 0) + 1);
+    return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  }, [all]);
 
   const visible = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    if (!places || !q) return places ?? [];
-    return places.filter((p) => `${p.name} ${p.country ?? ''} ${p.notes ?? ''}`.toLowerCase().includes(q));
-  }, [places, filter]);
+    const q = query.trim().toLowerCase();
+    return all.filter((p) => {
+      if (view !== 'all' && p.status !== view) return false;
+      if (tags.length && !p.tags.some((t) => tags.includes(t))) return false;
+      if (minRating && (p.rating ?? 0) < minRating) return false;
+      if (q && !`${p.name} ${p.country ?? ''} ${p.notes ?? ''} ${p.tags.join(' ')}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [all, view, tags, minRating, query]);
+
+  const filtered = view !== 'all' || tags.length > 0 || minRating > 0 || query.trim() !== '';
+  const memories = useMemo(() => onThisDay(visited), [visited]);
+
+  function resetFilters() {
+    setView('all');
+    setTags([]);
+    setMinRating(0);
+    setQuery('');
+  }
 
   function startDraft(input: PlaceInput) {
     setDraft(input);
     setFocus({ lat: input.lat, lng: input.lng });
   }
 
-  const onMapClick = useCallback(async (lat: number, lng: number) => {
-    if (locating) return;
-    setLocating(true);
-    const fallback = fromGeo({ name: '', displayName: '', lat, lng, country: null, countryCode: null });
-    try {
-      const r = await reverseGeocode(lat, lng);
-      setDraft(r ? fromGeo(r) : fallback);
-    } catch {
-      setDraft(fallback); // Ingen forbindelse til opslag – brugeren kan selv skrive navnet
-    } finally {
-      setLocating(false);
-    }
-  }, [locating]);
+  const onMapClick = useCallback(
+    async (lat: number, lng: number) => {
+      if (locating) return;
+      setLocating(true);
+      const fallback = fromGeo({ name: '', displayName: '', lat, lng, country: null, countryCode: null });
+      try {
+        const r = await reverseGeocode(lat, lng);
+        setDraft(r ? fromGeo(r) : fallback);
+      } catch {
+        setDraft(fallback); // Ingen forbindelse til opslag – brugeren kan selv skrive navnet
+      } finally {
+        setLocating(false);
+      }
+    },
+    [locating],
+  );
 
   const closeDraft = useCallback(() => setDraft(null), []);
 
@@ -81,8 +126,21 @@ export default function MapPage() {
   return (
     <div className="map-page">
       <section className="map-page__map">
-        <WorldMap places={places ?? []} onMapClick={onMapClick} pending={draft} focus={focus} />
+        <WorldMap places={visible} trips={trips} onMapClick={onMapClick} pending={draft} focus={focus} />
         <div className="map-page__hint">{locating ? 'Finder stedet…' : 'Klik på kortet for at sætte en pin'}</div>
+        <div className="map-legend">
+          <span>
+            <i className="dot dot--visited" /> Besøgt
+          </span>
+          <span>
+            <i className="dot dot--wish" /> Ønske
+          </span>
+          {trips.length > 0 && (
+            <span>
+              <i className="line" /> Rejserute
+            </span>
+          )}
+        </div>
       </section>
 
       <aside className="sidebar">
@@ -90,6 +148,26 @@ export default function MapPage() {
           <h2>Tilføj et sted</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />
         </div>
+
+        {memories.length > 0 && (
+          <div className="memory">
+            <span className="memory__label">🕰️ Dengang for {memories[0].yearsAgo === 1 ? 'et år' : `${memories[0].yearsAgo} år`} siden</span>
+            {memories.slice(0, 2).map(({ place, yearsAgo }) => (
+              <Link key={place.id} to={`/sted/${place.id}`} className="memory__item">
+                {place.cover_url && <img src={place.cover_url} alt="" />}
+                <span>
+                  <strong>
+                    {flagEmoji(place.country_code)} {place.name}
+                  </strong>
+                  <span className="small">
+                    {formatPeriod(place.visited_from, place.visited_to)}
+                    {yearsAgo !== memories[0].yearsAgo && ` · for ${yearsAgo} år siden`}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
 
         <div className="stats">
           <div>
@@ -116,47 +194,79 @@ export default function MapPage() {
             <p>
               <strong>Din logbog er tom – endnu!</strong>
             </p>
-            <p className="muted small">Søg efter en by ovenfor, eller klik direkte på kortet for at sætte din første pin.</p>
+            <p className="muted small">
+              Søg efter en by ovenfor, eller klik direkte på kortet for at sætte din første pin. Du kan også tilføje
+              steder, du drømmer om at besøge, til din ønskeliste.
+            </p>
           </div>
         )}
 
         {places && places.length > 0 && (
           <>
-            {places.length > 5 && (
-              <input
-                type="search"
-                className="filter"
-                placeholder="Filtrér dine steder…"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
-            )}
+            <div className="filters">
+              <div className="segmented segmented--small">
+                <button className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}>
+                  Alle ({all.length})
+                </button>
+                <button className={view === 'visited' ? 'on' : ''} onClick={() => setView('visited')}>
+                  📍 Besøgt ({stats.places})
+                </button>
+                <button className={view === 'wishlist' ? 'on on--wish' : ''} onClick={() => setView('wishlist')}>
+                  ⭐ Ønsker ({stats.wishes})
+                </button>
+              </div>
+
+              {usedTags.length > 0 && (
+                <div className="chips">
+                  {usedTags.map((t) => (
+                    <button
+                      key={t}
+                      className={`chip chip--small${tags.includes(t) ? ' chip--on' : ''}`}
+                      onClick={() => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))}
+                    >
+                      {tagLabel(t)}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="filters__row">
+                <input
+                  type="search"
+                  className="filter"
+                  placeholder="Søg i dine steder…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <select
+                  className="filter filter--rating"
+                  value={minRating}
+                  onChange={(e) => setMinRating(Number(e.target.value))}
+                  aria-label="Mindste bedømmelse"
+                >
+                  <option value={0}>Alle ★</option>
+                  <option value={3}>★★★ +</option>
+                  <option value={4}>★★★★ +</option>
+                  <option value={5}>★★★★★</option>
+                </select>
+              </div>
+              {filtered && (
+                <p className="small muted">
+                  Viser {visible.length} af {all.length} ·{' '}
+                  <button className="link" onClick={resetFilters}>
+                    Nulstil filtre
+                  </button>
+                </p>
+              )}
+            </div>
+
             <ul className="place-list">
               {visible.map((p) => (
                 <li key={p.id}>
-                  <Link
-                    to={`/sted/${p.id}`}
-                    className="place-card"
-                    onMouseEnter={() => setFocus({ id: p.id, lat: p.lat, lng: p.lng })}
-                  >
-                    <div className="place-card__thumb">
-                      {p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" /> : <span>{flagEmoji(p.country_code)}</span>}
-                    </div>
-                    <div className="place-card__body">
-                      <strong>
-                        {flagEmoji(p.country_code)} {p.name}
-                      </strong>
-                      <span className="muted small">
-                        {[p.country, formatPeriod(p.visited_from, p.visited_to)].filter(Boolean).join(' · ')}
-                      </span>
-                      {p.photo_count > 0 && (
-                        <span className="muted small">📷 {plural(p.photo_count, 'billede', 'billeder')}</span>
-                      )}
-                    </div>
-                  </Link>
+                  <PlaceCard place={p} onHover={() => setFocus({ id: p.id, lat: p.lat, lng: p.lng })} />
                 </li>
               ))}
-              {visible.length === 0 && <li className="muted small">Ingen steder matcher “{filter}”.</li>}
+              {visible.length === 0 && <li className="muted small">Ingen steder matcher dine filtre.</li>}
             </ul>
           </>
         )}

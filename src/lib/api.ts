@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { prepareImage } from './image';
-import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, Profile } from './types';
+import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
 
 const BUCKET = 'photos';
 const URL_TTL = 60 * 60 * 6; // signerede links gælder 6 timer
@@ -108,6 +108,36 @@ export async function updatePlace(id: string, input: PlaceInput): Promise<Place>
   return check(await supabase.from('places').update(input).eq('id', id).select().single()) as Place;
 }
 
+export async function patchPlace(id: string, patch: Partial<PlaceInput>): Promise<Place> {
+  return check(await supabase.from('places').update(patch).eq('id', id).select().single()) as Place;
+}
+
+/** Besøgte steder med de første billeder – til tidslinjen */
+export async function listPlacesWithPhotos(photosPerPlace = 8): Promise<PlaceWithPhotos[]> {
+  type Row = Place & {
+    photo_count: { count: number }[];
+    photos: { id: string; storage_path: string; caption: string | null }[];
+  };
+  const rows = check(
+    await supabase
+      .from('places')
+      .select('*, photo_count:photos(count), photos(id, storage_path, caption)')
+      .eq('status', 'visited')
+      .order('visited_from', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .order('created_at', { referencedTable: 'photos', ascending: true })
+      .limit(photosPerPlace, { referencedTable: 'photos' }),
+  ) as unknown as Row[];
+
+  const paths = rows.flatMap((r) => r.photos.map((p) => p.storage_path));
+  const urls = paths.length ? await signedUrls(paths) : new Map<string, string>();
+  return rows.map(({ photo_count, photos, ...place }) => ({
+    ...place,
+    photo_count: photo_count[0]?.count ?? 0,
+    photos: photos.map((p) => ({ id: p.id, caption: p.caption, url: urls.get(p.storage_path) ?? '' })),
+  }));
+}
+
 export async function deletePlace(id: string): Promise<void> {
   // Fjern først filerne – rækkerne i photos slettes automatisk (on delete cascade)
   const { data: photos, error } = await supabase.from('photos').select('storage_path').eq('place_id', id);
@@ -162,4 +192,27 @@ export async function deletePhoto(photo: Photo): Promise<void> {
   const { error: delErr } = await supabase.from('photos').delete().eq('id', photo.id);
   if (delErr) throw delErr;
   urlCache.delete(photo.storage_path);
+}
+
+// ─── Rejser ──────────────────────────────────────────────────────────────
+export async function listTrips(): Promise<Trip[]> {
+  return check(await supabase.from('trips').select('*').order('created_at', { ascending: false })) as Trip[];
+}
+
+export async function getTrip(id: string): Promise<Trip> {
+  return check(await supabase.from('trips').select('*').eq('id', id).single()) as Trip;
+}
+
+export async function createTrip(name: string, description: string | null = null): Promise<Trip> {
+  return check(await supabase.from('trips').insert({ name, description }).select().single()) as Trip;
+}
+
+export async function updateTrip(id: string, patch: Partial<Pick<Trip, 'name' | 'description'>>): Promise<Trip> {
+  return check(await supabase.from('trips').update(patch).eq('id', id).select().single()) as Trip;
+}
+
+/** Sletter kun rejsen – stederne bliver liggende (trip_id sættes til null) */
+export async function deleteTrip(id: string): Promise<void> {
+  const { error } = await supabase.from('trips').delete().eq('id', id);
+  if (error) throw error;
 }

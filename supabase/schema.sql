@@ -46,6 +46,25 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- ─────────────────────────────────────────────────────────────
+-- Rejser (samler flere steder, fx "Interrail 2023")
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.trips (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 120),
+  description text check (char_length(description) <= 2000),
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists trips_user_idx on public.trips (user_id);
+
+alter table public.trips enable row level security;
+
+drop policy if exists "Egne rejser" on public.trips;
+create policy "Egne rejser" on public.trips
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ─────────────────────────────────────────────────────────────
 -- Steder (pins på kortet)
 -- ─────────────────────────────────────────────────────────────
 create table if not exists public.places (
@@ -64,13 +83,31 @@ create table if not exists public.places (
   constraint places_dates_ok check (visited_to is null or visited_from is null or visited_to >= visited_from)
 );
 
+-- Tilføjet i version 2: rejser, ønskeliste, stjerner og mærker
+alter table public.places add column if not exists trip_id uuid references public.trips (id) on delete set null;
+alter table public.places add column if not exists status text not null default 'visited';
+alter table public.places add column if not exists rating smallint;
+alter table public.places add column if not exists tags text[] not null default '{}';
+
+alter table public.places drop constraint if exists places_status_ok;
+alter table public.places add constraint places_status_ok check (status in ('visited', 'wishlist'));
+alter table public.places drop constraint if exists places_rating_ok;
+alter table public.places add constraint places_rating_ok check (rating is null or rating between 1 and 5);
+alter table public.places drop constraint if exists places_tags_ok;
+alter table public.places add constraint places_tags_ok check (cardinality(tags) <= 20);
+
 create index if not exists places_user_idx on public.places (user_id, visited_from desc);
+create index if not exists places_trip_idx on public.places (trip_id);
 
 alter table public.places enable row level security;
 
 drop policy if exists "Egne steder" on public.places;
 create policy "Egne steder" on public.places
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and (trip_id is null or exists (select 1 from public.trips t where t.id = trip_id and t.user_id = auth.uid()))
+  );
 
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql as $$
@@ -118,6 +155,7 @@ create policy "Egne billeder" on public.photos
 -- ─────────────────────────────────────────────────────────────
 grant usage on schema public to authenticated;
 grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.trips to authenticated;
 grant select, insert, update, delete on public.places to authenticated;
 grant select, insert, update, delete on public.photos to authenticated;
 

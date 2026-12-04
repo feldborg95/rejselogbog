@@ -10,7 +10,11 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - Datoer, land med flag, og noter pr. sted
 - Upload af billeder (træk-og-slip eller vælg fra mobilen). Billederne bliver automatisk roteret og komprimeret, og iPhone-billeder i HEIC konverteres
 - Galleri med fuldskærmsvisning, swipe og piletaster, billedtekster og sletning
-- Statistik: lande, steder, billeder og antal nætter ude
+- **Rejser**: saml flere steder til én rejse (fx "Interrail 2023"). Ruten tegnes som en stiplet linje på kortet med km mellem stoppene
+- **Ønskeliste**: lilla pins for steder, du drømmer om. Med "Jeg har været her!" flyttes de over til dine besøgte steder
+- **Tidslinje**: alle dine rejser år for år med billeder, så den fungerer som en rejsedagbog
+- **Stjerner og mærker** (strand, storby, vandring, mad …). Kortet kan filtreres efter dem
+- **Statistik**: lande, % af verden, verdensdele, km rejst, længste tur, flest besøgte land, yderpunkter, favoritter og "dengang for et år siden"
 - Billederne er private: kun du kan se dine egne, sikret med Row Level Security i databasen
 
 **Teknik:** React + TypeScript + Vite på frontend, [Supabase](https://supabase.com) til login, database og billedlager (gratis plan rækker langt), og hosting på [Vercel](https://vercel.com).
@@ -63,13 +67,18 @@ npm run dev
 > **Tip:** Vil du kunne logge ind med det samme uden at bekræfte e-mailen først, kan du slå
 > **Authentication → Sign In / Providers → Email → Confirm email** fra i Supabase.
 
+## Opdatering af databasen
+
+Når appen får nye funktioner, kan det kræve ændringer i databasen. Kør så hele [`supabase/schema.sql`](supabase/schema.sql)
+igen i SQL Editor. Filen kan køres flere gange, og dine data bliver ikke rørt.
+
 ## Projektstruktur
 
 ```
 src/
   components/   Layout, Modal, WorldMap, PlaceSearch, PlaceForm, PhotoUploader, PhotoGallery
-  pages/        MapPage (kort + liste), PlacePage (et sted + billeder), ProfilePage, AuthPage
-  lib/          api.ts (Supabase-kald), geocode.ts (stedsøgning), image.ts (komprimering), auth.tsx
+  pages/        MapPage, PlacePage, TripsPage/TripPage, TimelinePage, StatsPage, ProfilePage, AuthPage
+  lib/          api.ts (Supabase-kald), geocode.ts (stedsøgning), image.ts (komprimering), travel.ts (afstande, minder), auth.tsx
 supabase/
   schema.sql    Database, sikkerhedsregler og billedlager
 vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning

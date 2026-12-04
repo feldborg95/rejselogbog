@@ -23,7 +23,7 @@ export default function ProfilePage() {
         setProfile(p);
         setName(p?.display_name ?? '');
         setHome(p?.home_country_code ?? '');
-        setPlaces(pl);
+        setPlaces(pl.filter((x) => x.status === 'visited')); // ønskelisten tæller ikke med
       })
       .catch((err) => setMsg({ kind: 'error', text: errorMessage(err) }));
   }, [user.id]);

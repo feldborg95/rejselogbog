@@ -5,6 +5,10 @@ import PlacePage from './pages/PlacePage';
 import ProfilePage from './pages/ProfilePage';
 import AuthPage from './pages/AuthPage';
 import NewPasswordPage from './pages/NewPasswordPage';
+import TripsPage from './pages/TripsPage';
+import TripPage from './pages/TripPage';
+import TimelinePage from './pages/TimelinePage';
+import StatsPage from './pages/StatsPage';
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 
@@ -20,6 +24,10 @@ function Routing() {
       <Route element={<Layout />}>
         <Route index element={<MapPage />} />
         <Route path="sted/:id" element={<PlacePage />} />
+        <Route path="rejser" element={<TripsPage />} />
+        <Route path="rejser/:id" element={<TripPage />} />
+        <Route path="tidslinje" element={<TimelinePage />} />
+        <Route path="statistik" element={<StatsPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

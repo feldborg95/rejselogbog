@@ -5,6 +5,16 @@ export interface Profile {
   created_at: string;
 }
 
+export type PlaceStatus = 'visited' | 'wishlist';
+
+export interface Trip {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  created_at: string;
+}
+
 export interface Place {
   id: string;
   user_id: string;
@@ -16,6 +26,10 @@ export interface Place {
   visited_from: string | null; // YYYY-MM-DD
   visited_to: string | null; // YYYY-MM-DD
   notes: string | null;
+  trip_id: string | null;
+  status: PlaceStatus;
+  rating: number | null; // 1-5
+  tags: string[];
   created_at: string;
   updated_at: string;
 }
@@ -28,8 +42,25 @@ export interface PlaceSummary extends Place {
 
 export type PlaceInput = Pick<
   Place,
-  'name' | 'country' | 'country_code' | 'lat' | 'lng' | 'visited_from' | 'visited_to' | 'notes'
+  | 'name'
+  | 'country'
+  | 'country_code'
+  | 'lat'
+  | 'lng'
+  | 'visited_from'
+  | 'visited_to'
+  | 'notes'
+  | 'trip_id'
+  | 'status'
+  | 'rating'
+  | 'tags'
 >;
+
+/** Sted med (op til et antal) billeder – til tidslinjen */
+export interface PlaceWithPhotos extends Place {
+  photos: { id: string; url: string; caption: string | null }[];
+  photo_count: number;
+}
 
 export interface Photo {
   id: string;
