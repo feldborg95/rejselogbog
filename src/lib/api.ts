@@ -128,25 +128,26 @@ export async function patchPlace(id: string, patch: Partial<PlaceInput>): Promis
 export async function listPlacesWithPhotos(photosPerPlace = 8): Promise<PlaceWithPhotos[]> {
   type Row = Place & {
     photo_count: { count: number }[];
-    photos: { id: string; storage_path: string; caption: string | null }[];
+    pics: { id: string; storage_path: string; caption: string | null }[];
   };
   const rows = check(
     await supabase
       .from('places')
-      .select('*, photo_count:photos(count), photos(id, storage_path, caption)')
+      // Billederne skal have et alias (pics) – ellers rammer sorteringen også optællingen
+      .select('*, photo_count:photos(count), pics:photos(id, storage_path, caption)')
       .eq('status', 'visited')
       .order('visited_from', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
-      .order('created_at', { referencedTable: 'photos', ascending: true })
-      .limit(photosPerPlace, { referencedTable: 'photos' }),
+      .order('created_at', { referencedTable: 'pics', ascending: true })
+      .limit(photosPerPlace, { referencedTable: 'pics' }),
   ) as unknown as Row[];
 
-  const paths = rows.flatMap((r) => r.photos.map((p) => p.storage_path));
+  const paths = rows.flatMap((r) => r.pics.map((p) => p.storage_path));
   const urls = paths.length ? await signedUrls(paths) : new Map<string, string>();
-  return rows.map(({ photo_count, photos, ...place }) => ({
+  return rows.map(({ photo_count, pics, ...place }) => ({
     ...normalize(place),
     photo_count: photo_count[0]?.count ?? 0,
-    photos: photos.map((p) => ({ id: p.id, caption: p.caption, url: urls.get(p.storage_path) ?? '' })),
+    photos: pics.map((p) => ({ id: p.id, caption: p.caption, url: urls.get(p.storage_path) ?? '' })),
   }));
 }
 
