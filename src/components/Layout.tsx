@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import ErrorBoundary from './ErrorBoundary';
 
 export const APP_NAME = 'Rejselogbog';
 
@@ -11,6 +12,7 @@ const NAV = [
 ];
 
 export default function Layout() {
+  const { pathname } = useLocation();
   return (
     <div className="app">
       <header className="topbar">
@@ -31,7 +33,10 @@ export default function Layout() {
         </nav>
       </header>
       <main className="main">
-        <Outlet />
+        {/* key: fejlsiden nulstilles, når man navigerer videre */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );

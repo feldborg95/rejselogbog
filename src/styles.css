@@ -1583,3 +1583,13 @@ a.stat-card:hover {
 .rank a {
   text-decoration: none;
 }
+
+.error-details {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}

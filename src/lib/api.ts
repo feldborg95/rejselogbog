@@ -48,6 +48,18 @@ async function withUrls(photos: Photo[]): Promise<PhotoWithUrl[]> {
   return photos.map((p) => ({ ...p, url: urls.get(p.storage_path) ?? '' }));
 }
 
+// Sørger for, at nye felter altid har en værdi – også hvis databasen endnu
+// ikke er opdateret med schema.sql (så går appen ikke ned med en hvid skærm)
+function normalize<T extends Partial<Place>>(row: T): T & Pick<Place, 'tags' | 'status' | 'rating' | 'trip_id'> {
+  return {
+    ...row,
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    status: row.status === 'wishlist' ? 'wishlist' : 'visited',
+    rating: row.rating ?? null,
+    trip_id: row.trip_id ?? null,
+  };
+}
+
 // ─── Profil ──────────────────────────────────────────────────────────────
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
@@ -90,26 +102,26 @@ export async function listPlaces(): Promise<PlaceSummary[]> {
   const urls = coverPaths.length ? await signedUrls(coverPaths) : new Map<string, string>();
 
   return rows.map(({ photo_count, cover, ...place }) => ({
-    ...place,
+    ...normalize(place),
     photo_count: photo_count[0]?.count ?? 0,
     cover_url: cover[0] ? (urls.get(cover[0].storage_path) ?? null) : null,
   }));
 }
 
 export async function getPlace(id: string): Promise<Place> {
-  return check(await supabase.from('places').select('*').eq('id', id).single()) as Place;
+  return normalize(check(await supabase.from('places').select('*').eq('id', id).single()) as Place);
 }
 
 export async function createPlace(input: PlaceInput): Promise<Place> {
-  return check(await supabase.from('places').insert(input).select().single()) as Place;
+  return normalize(check(await supabase.from('places').insert(input).select().single()) as Place);
 }
 
 export async function updatePlace(id: string, input: PlaceInput): Promise<Place> {
-  return check(await supabase.from('places').update(input).eq('id', id).select().single()) as Place;
+  return normalize(check(await supabase.from('places').update(input).eq('id', id).select().single()) as Place);
 }
 
 export async function patchPlace(id: string, patch: Partial<PlaceInput>): Promise<Place> {
-  return check(await supabase.from('places').update(patch).eq('id', id).select().single()) as Place;
+  return normalize(check(await supabase.from('places').update(patch).eq('id', id).select().single()) as Place);
 }
 
 /** Besøgte steder med de første billeder – til tidslinjen */
@@ -132,7 +144,7 @@ export async function listPlacesWithPhotos(photosPerPlace = 8): Promise<PlaceWit
   const paths = rows.flatMap((r) => r.photos.map((p) => p.storage_path));
   const urls = paths.length ? await signedUrls(paths) : new Map<string, string>();
   return rows.map(({ photo_count, photos, ...place }) => ({
-    ...place,
+    ...normalize(place),
     photo_count: photo_count[0]?.count ?? 0,
     photos: photos.map((p) => ({ id: p.id, caption: p.caption, url: urls.get(p.storage_path) ?? '' })),
   }));
