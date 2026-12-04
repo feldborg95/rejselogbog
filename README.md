@@ -85,5 +85,5 @@ vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning
 
 ## Tredjepartstjenester
 
-- Kortfliser: © OpenStreetMap-bidragydere, © CARTO (gratis til ikke-kommerciel brug)
+- Kortfliser: © OpenStreetMap-bidragydere (gratis, ingen API-nøgle, til let/personlig brug)
 - Stedsøgning: OpenStreetMap Nominatim (max ca. 1 søgning i sekundet, hvilket appen overholder)
