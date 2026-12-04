@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Modal from './Modal';
 import { deletePhoto, errorMessage, updatePhotoCaption } from '../lib/api';
 import type { PhotoWithUrl } from '../lib/types';
+import { ChevronLeft, ChevronRight, ExternalLink, Trash2 } from 'lucide-react';
+import { toast } from '../lib/toast';
 
 interface Props {
   photos: PhotoWithUrl[];
@@ -21,7 +23,7 @@ export default function PhotoGallery({ photos, onChange }: Props) {
       <div className="gallery">
         {photos.map((p, i) => (
           <button key={p.id} className="gallery__item" onClick={() => setOpen(i)} title={p.caption ?? undefined}>
-            <img src={p.url} alt={p.caption ?? ''} loading="lazy" />
+            <img src={p.thumb_url || p.url} alt={p.caption ?? ''} loading="lazy" decoding="async" />
             {p.caption && <span className="gallery__caption">{p.caption}</span>}
           </button>
         ))}
@@ -76,6 +78,7 @@ function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps)
     try {
       await updatePhotoCaption(photo.id, value);
       onChange(photos.map((p) => (p.id === photo.id ? { ...p, caption: value } : p)));
+      toast('Billedteksten er gemt');
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -88,6 +91,7 @@ function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps)
       await deletePhoto(photo);
       const rest = photos.filter((p) => p.id !== photo.id);
       onChange(rest);
+      toast('Billedet er slettet');
       if (rest.length === 0) onClose();
       else setIndex(Math.min(index, rest.length - 1));
     } catch (err) {
@@ -111,13 +115,23 @@ function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps)
       >
         {photos.length > 1 && (
           <button className="lightbox__nav lightbox__nav--prev" onClick={() => go(-1)} aria-label="Forrige">
-            ‹
+            <ChevronLeft size={28} />
           </button>
         )}
-        <img src={photo.url} alt={photo.caption ?? ''} />
+        {/* Miniaturen vises med det samme som baggrund, mens det store billede hentes */}
+        <img
+          key={photo.id}
+          src={photo.url}
+          alt={photo.caption ?? ''}
+          style={photo.thumb_url && photo.thumb_url !== photo.url ? { backgroundImage: `url(${photo.thumb_url})` } : undefined}
+          className="lightbox__img"
+          // Kendte mål giver pladsen med det samme, så miniaturen kan ses under indlæsning
+          width={photo.width ?? undefined}
+          height={photo.height ?? undefined}
+        />
         {photos.length > 1 && (
           <button className="lightbox__nav lightbox__nav--next" onClick={() => go(1)} aria-label="Næste">
-            ›
+            <ChevronRight size={28} />
           </button>
         )}
       </div>
@@ -131,10 +145,10 @@ function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps)
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
         <a className="btn" href={photo.url} target="_blank" rel="noreferrer">
-          Åbn original
+          <ExternalLink size={16} /> Åbn original
         </a>
         <button className="btn btn--danger" onClick={remove} disabled={busy}>
-          {busy ? 'Sletter…' : 'Slet'}
+          <Trash2 size={16} /> {busy ? 'Sletter…' : 'Slet'}
         </button>
       </div>
       {error && <p className="alert alert--error">{error}</p>}

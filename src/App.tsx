@@ -1,31 +1,72 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
-import MapPage from './pages/MapPage';
-import PlacePage from './pages/PlacePage';
-import ProfilePage from './pages/ProfilePage';
-import AuthPage from './pages/AuthPage';
-import NewPasswordPage from './pages/NewPasswordPage';
+
+// Hver side hentes først, når den åbnes – så den første visning loader hurtigt.
+// (Login-siden henter fx hverken kortet eller statistikken.)
+const MapPage = lazy(() => import('./pages/MapPage'));
+const PlacePage = lazy(() => import('./pages/PlacePage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const NewPasswordPage = lazy(() => import('./pages/NewPasswordPage'));
+const TripsPage = lazy(() => import('./pages/TripsPage'));
+const TripPage = lazy(() => import('./pages/TripPage'));
+const TimelinePage = lazy(() => import('./pages/TimelinePage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
+const ImportPage = lazy(() => import('./pages/ImportPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
+import { useApplyTheme } from './lib/prefs';
 
 function Routing() {
   const { session, loading, recovering } = useAuth();
 
-  if (loading) return <div className="splash">🌍</div>;
-  if (recovering) return <NewPasswordPage />;
-  if (!session) return <AuthPage />;
+  if (loading) return <Splash />;
+  if (recovering) {
+    return (
+      <Suspense fallback={<Splash />}>
+        <NewPasswordPage />
+      </Suspense>
+    );
+  }
+  if (!session) {
+    return (
+      <Suspense fallback={<Splash />}>
+        <Routes>
+          <Route path="privatliv" element={<PrivacyPage />} />
+          <Route path="*" element={<AuthPage />} />
+        </Routes>
+      </Suspense>
+    );
+  }
 
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<MapPage />} />
         <Route path="sted/:id" element={<PlacePage />} />
+        <Route path="rejser" element={<TripsPage />} />
+        <Route path="rejser/:id" element={<TripPage />} />
+        <Route path="tidslinje" element={<TimelinePage />} />
+        <Route path="statistik" element={<StatsPage />} />
+        <Route path="importer" element={<ImportPage />} />
+        <Route path="privatliv" element={<PrivacyPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );
 }
+
+function Splash() {
+  return (
+    <div className="splash" aria-label="Indlæser">
+      <img src="/favicon.svg" alt="" width={56} height={56} />
+    </div>
+  );
+}
+
 
 function SetupNotice() {
   return (
@@ -42,6 +83,7 @@ function SetupNotice() {
 }
 
 export default function App() {
+  useApplyTheme();
   if (!isConfigured) return <SetupNotice />;
   return (
     <AuthProvider>

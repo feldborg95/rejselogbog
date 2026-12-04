@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 
 interface Props {
   title?: string;
@@ -27,7 +28,7 @@ export default function Modal({ title, onClose, children, variant = 'dialog' }: 
           <div className="modal__header">
             <h2>{title}</h2>
             <button className="icon-btn" onClick={onClose} aria-label="Luk">
-              ✕
+              <X size={20} />
             </button>
           </div>
         )}

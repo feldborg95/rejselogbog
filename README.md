@@ -10,7 +10,17 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - Datoer, land med flag, og noter pr. sted
 - Upload af billeder (træk-og-slip eller vælg fra mobilen). Billederne bliver automatisk roteret og komprimeret, og iPhone-billeder i HEIC konverteres
 - Galleri med fuldskærmsvisning, swipe og piletaster, billedtekster og sletning
-- Statistik: lande, steder, billeder og antal nætter ude
+- **Rejser**: saml flere steder til én rejse (fx "Interrail 2023"). Ruten tegnes som en stiplet linje på kortet med km mellem stoppene
+- **Ønskeliste**: lilla pins for steder, du drømmer om. Med "Jeg har været her!" flyttes de over til dine besøgte steder
+- **Tidslinje**: alle dine rejser år for år med billeder, så den fungerer som en rejsedagbog
+- **Stjerner og mærker** (strand, storby, vandring, mad …). Kortet kan filtreres efter dem
+- **Importér billeder**: vælg mange feriebilleder på én gang. Appen læser GPS og dato fra billederne, grupperer dem pr. sted, finder stednavne og lægger dem på eksisterende eller nye steder med datoer udfyldt. Billederne gemmes uden GPS-data
+- **Datoforslag**: uploader du billeder til et sted uden datoer, foreslår appen datoerne ud fra, hvornår billederne er taget
+- **Profil og indstillinger**: emoji-profilbillede, hjemland, tema, korttype, billedkvalitet og privatlivsvalg (fx slå automatiske stednavne-opslag fra)
+- **Dine data er dine**: download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
+- **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
+- **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
+- **Statistik**: lande, % af verden, verdensdele, km rejst, længste tur, flest besøgte land, yderpunkter, favoritter og "dengang for et år siden"
 - Billederne er private: kun du kan se dine egne, sikret med Row Level Security i databasen
 
 **Teknik:** React + TypeScript + Vite på frontend, [Supabase](https://supabase.com) til login, database og billedlager (gratis plan rækker langt), og hosting på [Vercel](https://vercel.com).
@@ -63,13 +73,24 @@ npm run dev
 > **Tip:** Vil du kunne logge ind med det samme uden at bekræfte e-mailen først, kan du slå
 > **Authentication → Sign In / Providers → Email → Confirm email** fra i Supabase.
 
+## Hastighed
+
+- **Miniaturer:** hvert billede gemmes også i en lille udgave (`*.thumb.jpg`, ~40 KB), som gallerier, kort og tidslinje bruger. Billeder uploadet før miniaturerne fandtes, vises i fuld størrelse, indtil du trykker *Profil → Billeder → Lav miniaturer til ældre billeder*.
+- **Kodeopdeling:** hver side hentes først, når den åbnes, og biblioteker (React, Supabase, Leaflet) ligger i egne filer, som browseren kan genbruge fra sin cache.
+- **Skrifttypen** (Inter) ligger i appen selv, så der ikke hentes noget fra Google.
+
+## Opdatering af databasen
+
+Når appen får nye funktioner, kan det kræve ændringer i databasen. Kør så hele [`supabase/schema.sql`](supabase/schema.sql)
+igen i SQL Editor. Filen kan køres flere gange, og dine data bliver ikke rørt.
+
 ## Projektstruktur
 
 ```
 src/
   components/   Layout, Modal, WorldMap, PlaceSearch, PlaceForm, PhotoUploader, PhotoGallery
-  pages/        MapPage (kort + liste), PlacePage (et sted + billeder), ProfilePage, AuthPage
-  lib/          api.ts (Supabase-kald), geocode.ts (stedsøgning), image.ts (komprimering), auth.tsx
+  pages/        MapPage, PlacePage, TripsPage/TripPage, TimelinePage, StatsPage, ProfilePage, AuthPage
+  lib/          api.ts (Supabase-kald), geocode.ts (stedsøgning), image.ts (komprimering), travel.ts (afstande, minder), auth.tsx
 supabase/
   schema.sql    Database, sikkerhedsregler og billedlager
 vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning
@@ -85,5 +106,7 @@ vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning
 
 ## Tredjepartstjenester
 
-- Kortfliser: © OpenStreetMap-bidragydere, © CARTO (gratis til ikke-kommerciel brug)
+- Kortfliser: © OpenStreetMap-bidragydere (gratis, ingen API-nøgle, til let/personlig brug)
+- Satellitbilleder: © Esri, Maxar, Earthstar Geographics (Esri World Imagery)
+- Landegrænser: Natural Earth (public domain), forenklet med `scripts/slim-countries.cjs` til `public/countries.json`
 - Stedsøgning: OpenStreetMap Nominatim (max ca. 1 søgning i sekundet, hvilket appen overholder)

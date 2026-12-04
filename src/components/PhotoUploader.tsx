@@ -1,11 +1,11 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { errorMessage, uploadPhoto } from '../lib/api';
-import type { PhotoWithUrl } from '../lib/types';
+import { ImagePlus } from 'lucide-react';
+import { errorMessage, uploadPhoto, type UploadedPhoto } from '../lib/api';
 
 interface Props {
   userId: string;
   placeId: string;
-  onUploaded: (photo: PhotoWithUrl) => void;
+  onUploaded: (photo: UploadedPhoto) => void;
 }
 
 export default function PhotoUploader({ userId, placeId, onUploaded }: Props) {
@@ -66,7 +66,9 @@ export default function PhotoUploader({ userId, placeId, onUploaded }: Props) {
           </>
         ) : (
           <>
-            <span className="dropzone__icon">📷</span>
+            <span className="dropzone__icon">
+              <ImagePlus size={30} strokeWidth={1.8} aria-hidden="true" />
+            </span>
             <strong>Tilføj billeder</strong>
             <span className="muted small">Træk billeder hertil eller klik for at vælge</span>
           </>

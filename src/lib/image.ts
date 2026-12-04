@@ -1,12 +1,16 @@
 // Gør billeder klar til upload: konverterer HEIC (iPhone), retter rotation og
 // skalerer ned, så et 12 MB mobilbillede typisk bliver ~500 KB.
-const MAX_SIDE = 2048;
-const QUALITY = 0.85;
+// Standard: 2048 px (~0,5 MB). Høj: 3072 px (~1,2 MB) – flottere, men fylder mere.
+const SIZES = { standard: { side: 2048, quality: 0.85 }, high: { side: 3072, quality: 0.9 } } as const;
+/** Miniature til oversigter (gallerier, kort, tidslinje): ~40 KB */
+const THUMB = { side: 640, quality: 0.75 };
 
 export interface PreparedImage {
   blob: Blob;
   width: number;
   height: number;
+  /** Lille udgave til oversigter */
+  thumb: Blob;
 }
 
 function isHeic(file: File) {
@@ -18,19 +22,9 @@ async function decode(blob: Blob): Promise<ImageBitmap> {
   return createImageBitmap(blob, { imageOrientation: 'from-image' });
 }
 
-export async function prepareImage(file: File): Promise<PreparedImage> {
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await decode(file);
-  } catch {
-    if (!isHeic(file)) throw new Error('Filen kunne ikke læses som et billede');
-    // Kun Safari kan selv læse HEIC – andre browsere får en konverter (hentes kun ved behov)
-    const { default: heic2any } = await import('heic2any');
-    const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: QUALITY });
-    bitmap = await decode(Array.isArray(converted) ? converted[0] : converted);
-  }
-
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+/** Tegn billedet i en given maks-størrelse og lav en JPEG (uden metadata) */
+async function render(bitmap: ImageBitmap, maxSide: number, quality: number) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
 
@@ -41,10 +35,41 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   if (!ctx) throw new Error('Din browser kan ikke behandle billeder');
   ctx.fillStyle = '#fff'; // gennemsigtige PNG'er får hvid baggrund i JPEG
   ctx.fillRect(0, 0, width, height);
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
   if (!blob) throw new Error('Billedet kunne ikke komprimeres');
   return { blob, width, height };
+}
+
+export async function prepareImage(file: File, size: keyof typeof SIZES = 'standard'): Promise<PreparedImage> {
+  const { side, quality } = SIZES[size];
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await decode(file);
+  } catch {
+    if (!isHeic(file)) throw new Error('Filen kunne ikke læses som et billede');
+    // Kun Safari kan selv læse HEIC – andre browsere får en konverter (hentes kun ved behov)
+    const { default: heic2any } = await import('heic2any');
+    const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality });
+    bitmap = await decode(Array.isArray(converted) ? converted[0] : converted);
+  }
+  try {
+    const main = await render(bitmap, side, quality);
+    const thumb = await render(bitmap, THUMB.side, THUMB.quality);
+    return { ...main, thumb: thumb.blob };
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** Miniature ud fra et allerede gemt billede (til ældre billeder uden miniature) */
+export async function thumbnailFromBlob(blob: Blob): Promise<Blob> {
+  const bitmap = await decode(blob);
+  try {
+    return (await render(bitmap, THUMB.side, THUMB.quality)).blob;
+  } finally {
+    bitmap.close();
+  }
 }
