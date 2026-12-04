@@ -1,7 +1,21 @@
+export interface UserSettings {
+  /** Emoji som profilbillede – vi gemmer ikke billeder af dig */
+  avatar: string;
+  /** Tæl hjemlandet med i "lande besøgt" og % af verden */
+  countHomeCountry: boolean;
+  /** Slå stednavne op hos OpenStreetMap ved klik på kortet og ved import */
+  lookupNames: boolean;
+  /** Gem hvornår billeder er taget (bruges til tidslinje og datoforslag) */
+  saveTakenAt: boolean;
+  /** Billedstørrelse ved upload */
+  photoQuality: 'standard' | 'high';
+}
+
 export interface Profile {
   id: string;
   display_name: string;
   home_country_code: string | null;
+  settings?: Partial<UserSettings> | null;
   created_at: string;
 }
 

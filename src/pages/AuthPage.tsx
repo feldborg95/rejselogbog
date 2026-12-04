@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/api';
 import { APP_NAME } from '../components/Layout';
@@ -67,6 +68,10 @@ export default function AuthPage() {
         <img src="/favicon.svg" alt="" width={64} height={64} />
         <h1>{APP_NAME}</h1>
         <p>Dit personlige rejsebibliotek. Sæt pins på verdenskortet, skriv noter og gem billederne fra alle de steder, du har været.</p>
+        <p className="auth__promise">
+          🔒 Ingen sporing, ingen reklamer. Dine minder er dine – du kan altid hente det hele med hjem eller slette det.{' '}
+          <Link to="/privatliv">Læs mere</Link>
+        </p>
       </div>
 
       <div className="card auth__card">

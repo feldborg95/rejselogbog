@@ -8,11 +8,16 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { chronological, formatKm, onThisDay, routeKm, span, tagLabel } from '../lib/travel';
 import type { PlaceSummary, Trip } from '../lib/types';
+import { useAccount } from '../lib/account';
 
 export default function StatsPage() {
   const [places, setPlaces] = useState<PlaceSummary[] | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { settings, profile } = useAccount();
+  const home = profile?.home_country_code ?? null;
+  // Indstilling: tæl hjemlandet med i landetal, % af verden og verdensdele?
+  const skipHome = !settings.countHomeCountry && home ? home : null;
 
   useEffect(() => {
     Promise.all([listPlaces(), listTrips()])
@@ -25,7 +30,7 @@ export default function StatsPage() {
 
   const s = useMemo(() => {
     const list = places ?? [];
-    const codes = [...new Set(list.map((p) => p.country_code).filter((c): c is string => Boolean(c)))];
+    const codes = [...new Set(list.map((p) => p.country_code).filter((c): c is string => Boolean(c) && c !== skipHome))];
     const continents = new Set(codes.map(continentOf).filter(Boolean));
 
     // Afstand: gennem alle daterede steder i den rækkefølge, de er besøgt
@@ -34,7 +39,7 @@ export default function StatsPage() {
 
     // Flest besøgte land
     const perCountry = new Map<string, number>();
-    for (const p of list) if (p.country_code) perCountry.set(p.country_code, (perCountry.get(p.country_code) ?? 0) + 1);
+    for (const p of list) if (p.country_code && p.country_code !== skipHome) perCountry.set(p.country_code, (perCountry.get(p.country_code) ?? 0) + 1);
     const topCountries = [...perCountry.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
     // Længste tur: rejser (fra første til sidste dag) og enkeltsteder uden rejse
@@ -97,7 +102,7 @@ export default function StatsPage() {
       memories: onThisDay(list, new Date(), 7),
       photos: list.reduce((n, p) => n + p.photo_count, 0),
     };
-  }, [places, trips]);
+  }, [places, trips, skipHome]);
 
   if (error) return <div className="page"><p className="alert alert--error">{error}</p></div>;
   if (!places) return <div className="page muted">Henter…</div>;
@@ -122,7 +127,10 @@ export default function StatsPage() {
   return (
     <div className="page page--medium">
       <h1>📊 Statistik</h1>
-      <p className="muted">Tal på dine eventyr.</p>
+      <p className="muted">
+        Tal på dine eventyr.
+        {skipHome && ' Dit hjemland tælles ikke med i landene (kan ændres under Profil).'}
+      </p>
 
       <div className="stats stats--large">
         <div>

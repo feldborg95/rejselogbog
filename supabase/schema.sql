@@ -26,6 +26,30 @@ drop policy if exists "Egen profil: opdater" on public.profiles;
 create policy "Egen profil: opdater" on public.profiles
   for update using (auth.uid() = id) with check (auth.uid() = id);
 
+-- Personlige indstillinger (avatar, privatlivsvalg m.m.) – tilføjet i version 4
+alter table public.profiles add column if not exists settings jsonb not null default '{}'::jsonb;
+alter table public.profiles drop constraint if exists profiles_settings_ok;
+alter table public.profiles add constraint profiles_settings_ok
+  check (jsonb_typeof(settings) = 'object' and pg_column_size(settings) < 8192);
+
+-- Brugeren kan selv slette sin konto. Alt (profil, rejser, steder, billed-rækker)
+-- forsvinder via "on delete cascade". Billedfilerne slettes af appen først.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Ikke logget ind';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
 -- Opret automatisk en profil, når en bruger tilmelder sig
 create or replace function public.handle_new_user()
 returns trigger

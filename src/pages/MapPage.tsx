@@ -10,6 +10,7 @@ import { flagEmoji, reverseGeocode, type GeoResult } from '../lib/geocode';
 import { formatPeriod } from '../lib/format';
 import { onThisDay, tagLabel } from '../lib/travel';
 import { WORLD_COUNTRIES } from '../lib/continents';
+import { useAccount } from '../lib/account';
 import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
 
 type View = 'all' | 'visited' | 'wishlist';
@@ -33,6 +34,7 @@ function fromGeo(r: GeoResult): PlaceInput {
 
 export default function MapPage() {
   const navigate = useNavigate();
+  const { settings, profile } = useAccount();
   const [places, setPlaces] = useState<PlaceSummary[] | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -61,11 +63,15 @@ export default function MapPage() {
   const stats = useMemo(
     () => ({
       places: visited.length,
-      countries: new Set(visited.map((p) => p.country_code).filter(Boolean)).size,
+      countries: new Set(
+        visited
+          .map((p) => p.country_code)
+          .filter((c) => c && (settings.countHomeCountry || c !== profile?.home_country_code)),
+      ).size,
       photos: visited.reduce((n, p) => n + p.photo_count, 0),
       wishes: all.length - visited.length,
     }),
-    [all, visited],
+    [all, visited, settings.countHomeCountry, profile?.home_country_code],
   );
 
   const usedTags = useMemo(() => {
@@ -103,6 +109,11 @@ export default function MapPage() {
   const onMapClick = useCallback(
     async (lat: number, lng: number) => {
       if (locating) return;
+      const fallback0 = fromGeo({ name: '', displayName: '', lat, lng, country: null, countryCode: null });
+      if (!settings.lookupNames) {
+        setDraft(fallback0); // privatliv: intet opslag hos OpenStreetMap – brugeren skriver selv navnet
+        return;
+      }
       setLocating(true);
       const fallback = fromGeo({ name: '', displayName: '', lat, lng, country: null, countryCode: null });
       try {
@@ -114,7 +125,7 @@ export default function MapPage() {
         setLocating(false);
       }
     },
-    [locating],
+    [locating, settings.lookupNames],
   );
 
   const closeDraft = useCallback(() => setDraft(null), []);

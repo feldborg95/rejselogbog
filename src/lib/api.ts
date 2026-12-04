@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { prepareImage } from './image';
 import { readPhotoMeta, type PhotoMeta } from './exif';
+import { getSettings } from './account';
 import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
 
 const BUCKET = 'photos';
@@ -190,7 +191,8 @@ export async function uploadPhoto(
   file: File,
   meta?: PhotoMeta,
 ): Promise<UploadedPhoto> {
-  const [img, info] = await Promise.all([prepareImage(file), meta ?? readPhotoMeta(file)]);
+  const settings = getSettings();
+  const [img, info] = await Promise.all([prepareImage(file, settings.photoQuality), meta ?? readPhotoMeta(file)]);
   const path = `${userId}/${placeId}/${crypto.randomUUID()}.jpg`;
 
   const { error: upErr } = await supabase.storage
@@ -205,7 +207,8 @@ export async function uploadPhoto(
       storage_path: path,
       width: img.width,
       height: img.height,
-      taken_at: info.takenAt?.toISOString() ?? null,
+      // Kun hvis brugeren vil have det gemt (Indstillinger → Billeder)
+      taken_at: settings.saveTakenAt ? (info.takenAt?.toISOString() ?? null) : null,
     })
     .select()
     .single();

@@ -1884,3 +1884,214 @@ a.stat-card:hover {
 .import-footer .form__actions {
   margin-top: 0.25rem;
 }
+
+/* ═══ Profil, indstillinger og privatliv ═══ */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.profile-hero h1 {
+  margin: 0;
+}
+.profile-hero p {
+  margin: 0.2rem 0 0;
+}
+.profile-hero__avatar {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 2.4rem;
+  background: var(--primary-soft);
+  border: 3px solid var(--surface);
+  box-shadow: var(--shadow);
+}
+.section-nav {
+  position: sticky;
+  top: var(--topbar);
+  z-index: 50;
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.6rem 0;
+  margin-top: 1.25rem;
+  background: var(--bg);
+}
+.section-nav a {
+  flex: none;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.settings-section {
+  scroll-margin-top: calc(var(--topbar) + 3.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.settings-section h2 {
+  margin: 0;
+}
+.settings-section > p {
+  margin: 0;
+}
+.settings-section .alert {
+  margin: 0;
+}
+
+/* Kontakt (on/off) */
+.toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+.toggle__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.toggle__text strong {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.toggle__switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.15s;
+}
+.toggle__switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.toggle input:checked + .toggle__switch {
+  background: var(--primary);
+}
+.toggle input:checked + .toggle__switch::after {
+  transform: translateX(20px);
+}
+.toggle input:focus-visible + .toggle__switch {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.35rem;
+}
+.avatar-grid button {
+  aspect-ratio: 1;
+  font-size: 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.avatar-grid button:hover {
+  border-color: var(--border-strong);
+}
+.avatar-grid button.on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.privacy-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}
+.privacy-details[open] summary {
+  margin-bottom: 0.75rem;
+}
+.privacy h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.35rem;
+}
+.privacy section:first-child h3 {
+  margin-top: 0;
+}
+.privacy ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.privacy li {
+  margin-bottom: 0.3rem;
+}
+.privacy p {
+  margin: 0;
+}
+
+.data-counts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  color: var(--muted);
+}
+.data-counts strong {
+  color: var(--text);
+}
+.data-actions,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.account-actions {
+  margin-top: 0.5rem;
+}
+.danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+.btn--danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.btn--danger-solid:hover:not(:disabled) {
+  filter: brightness(0.92);
+  background: var(--danger);
+}
+.auth__promise {
+  font-size: 0.9rem;
+  margin-top: 0.75rem;
+}

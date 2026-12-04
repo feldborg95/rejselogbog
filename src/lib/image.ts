@@ -1,6 +1,7 @@
 // Gør billeder klar til upload: konverterer HEIC (iPhone), retter rotation og
 // skalerer ned, så et 12 MB mobilbillede typisk bliver ~500 KB.
-const MAX_SIDE = 2048;
+// Standard: 2048 px (~0,5 MB). Høj: 3072 px (~1,2 MB) – flottere, men fylder mere.
+const SIZES = { standard: { side: 2048, quality: 0.85 }, high: { side: 3072, quality: 0.9 } } as const;
 const QUALITY = 0.85;
 
 export interface PreparedImage {
@@ -18,7 +19,8 @@ async function decode(blob: Blob): Promise<ImageBitmap> {
   return createImageBitmap(blob, { imageOrientation: 'from-image' });
 }
 
-export async function prepareImage(file: File): Promise<PreparedImage> {
+export async function prepareImage(file: File, size: keyof typeof SIZES = 'standard'): Promise<PreparedImage> {
+  const { side: MAX_SIDE, quality } = SIZES[size];
   let bitmap: ImageBitmap;
   try {
     bitmap = await decode(file);
@@ -44,7 +46,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
   if (!blob) throw new Error('Billedet kunne ikke komprimeres');
   return { blob, width, height };
 }

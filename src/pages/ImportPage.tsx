@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { createPlace, createTrip, errorMessage, listPlaces, listTrips, patchPlace, uploadPhoto } from '../lib/api';
 import { useUser } from '../lib/auth';
 import { readPhotoMeta } from '../lib/exif';
+import { useAccount } from '../lib/account';
 import { flagEmoji, reverseGeocode } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { formatKm } from '../lib/travel';
@@ -33,6 +34,7 @@ const isHeic = (f: File) => /image\/hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.
 
 export default function ImportPage() {
   const user = useUser();
+  const { settings } = useAccount();
   const inputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>('pick');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -108,7 +110,8 @@ export default function ImportPage() {
     setPlans(initial);
 
     // 3) Slå navne op for nye steder (Nominatim: max 1 opslag i sekundet)
-    const toLocate = grouped.filter((g) => g.lat !== null && initial[g.id].target === 'new');
+    // Privatliv: uden navneopslag sendes ingen koordinater til OpenStreetMap
+    const toLocate = settings.lookupNames ? grouped.filter((g) => g.lat !== null && initial[g.id].target === 'new') : [];
     if (toLocate.length) {
       setPhase('locating');
       setProgress({ done: 0, total: toLocate.length });
@@ -139,7 +142,7 @@ export default function ImportPage() {
   // Skifter man til "nyt sted" på en gruppe uden navn, slås navnet op
   function chooseTarget(g: PhotoGroup, target: string) {
     setPlan(g.id, { target });
-    if (target === 'new' && !plans[g.id].name && g.lat !== null && g.lng !== null) {
+    if (settings.lookupNames && target === 'new' && !plans[g.id].name && g.lat !== null && g.lng !== null) {
       reverseGeocode(g.lat, g.lng)
         .then((geo) => geo && setPlan(g.id, { name: geo.name, country: geo.country, country_code: geo.countryCode }))
         .catch(() => undefined);

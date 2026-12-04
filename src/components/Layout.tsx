@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { loadAccount, useAccount } from '../lib/account';
+import { useUser } from '../lib/auth';
 import ErrorBoundary from './ErrorBoundary';
 import { setPrefs, useResolvedTheme } from '../lib/prefs';
 
@@ -15,6 +18,13 @@ const NAV = [
 export default function Layout() {
   const { pathname } = useLocation();
   const theme = useResolvedTheme();
+  const user = useUser();
+  const { settings } = useAccount();
+
+  // Hent profil og indstillinger én gang efter login
+  useEffect(() => {
+    loadAccount(user.id).catch(() => undefined); // standardindstillinger bruges, hvis det fejler
+  }, [user.id]);
   return (
     <div className="app">
       <header className="topbar">
@@ -27,7 +37,7 @@ export default function Layout() {
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end}>
               <span className="topnav__icon" aria-hidden="true">
-                {n.icon}
+                {n.to === '/profil' ? settings.avatar : n.icon}
               </span>
               <span>{n.label}</span>
             </NavLink>

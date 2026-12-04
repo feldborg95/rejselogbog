@@ -10,6 +10,7 @@ import TripPage from './pages/TripPage';
 import TimelinePage from './pages/TimelinePage';
 import StatsPage from './pages/StatsPage';
 import ImportPage from './pages/ImportPage';
+import PrivacyPage from './pages/PrivacyPage';
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import { useApplyTheme } from './lib/prefs';
@@ -19,7 +20,14 @@ function Routing() {
 
   if (loading) return <div className="splash">🌍</div>;
   if (recovering) return <NewPasswordPage />;
-  if (!session) return <AuthPage />;
+  if (!session) {
+    return (
+      <Routes>
+        <Route path="privatliv" element={<PrivacyPage />} />
+        <Route path="*" element={<AuthPage />} />
+      </Routes>
+    );
+  }
 
   return (
     <Routes>
@@ -31,6 +39,7 @@ function Routing() {
         <Route path="tidslinje" element={<TimelinePage />} />
         <Route path="statistik" element={<StatsPage />} />
         <Route path="importer" element={<ImportPage />} />
+        <Route path="privatliv" element={<PrivacyPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
