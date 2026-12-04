@@ -31,10 +31,11 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     // Byg appen mod den lokale database og server den som i produktion
-    command: `npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+    command: `npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     env: localSupabaseEnv(),
     reuseExistingServer: !process.env.CI,
+    stdout: 'pipe',
     timeout: 120_000,
   },
 });
