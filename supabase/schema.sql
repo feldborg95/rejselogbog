@@ -18,6 +18,10 @@ drop policy if exists "Egen profil: læs" on public.profiles;
 create policy "Egen profil: læs" on public.profiles
   for select using (auth.uid() = id);
 
+drop policy if exists "Egen profil: opret" on public.profiles;
+create policy "Egen profil: opret" on public.profiles
+  for insert with check (auth.uid() = id);
+
 drop policy if exists "Egen profil: opdater" on public.profiles;
 create policy "Egen profil: opdater" on public.profiles
   for update using (auth.uid() = id) with check (auth.uid() = id);
@@ -106,6 +110,16 @@ create policy "Egne billeder" on public.photos
     auth.uid() = user_id
     and exists (select 1 from public.places p where p.id = place_id and p.user_id = auth.uid())
   );
+
+-- ─────────────────────────────────────────────────────────────
+-- Adgang for indloggede brugere. Nyere Supabase-projekter giver ikke selv
+-- adgang til nye tabeller, så det gøres eksplicit her. Hvilke rækker man må
+-- se, styres stadig af reglerne (RLS) ovenfor. Ikke-indloggede får ingen adgang.
+-- ─────────────────────────────────────────────────────────────
+grant usage on schema public to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.places to authenticated;
+grant select, insert, update, delete on public.photos to authenticated;
 
 -- ─────────────────────────────────────────────────────────────
 -- Storage: privat bucket. Filer ligger som <user_id>/<place_id>/<fil>
