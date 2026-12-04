@@ -5,6 +5,7 @@ import { useUser } from '../lib/auth';
 import { flagEmoji } from '../lib/geocode';
 import { formatMonth, nights, plural } from '../lib/format';
 import { supabase } from '../lib/supabase';
+import { COUNTRIES, countryName } from '../lib/countries';
 import type { PlaceSummary, Profile } from '../lib/types';
 
 export default function ProfilePage() {
@@ -12,6 +13,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [places, setPlaces] = useState<PlaceSummary[]>([]);
   const [name, setName] = useState('');
+  const [home, setHome] = useState('');
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -20,6 +22,7 @@ export default function ProfilePage() {
       .then(([p, pl]) => {
         setProfile(p);
         setName(p?.display_name ?? '');
+        setHome(p?.home_country_code ?? '');
         setPlaces(pl);
       })
       .catch((err) => setMsg({ kind: 'error', text: errorMessage(err) }));
@@ -42,12 +45,12 @@ export default function ProfilePage() {
     };
   }, [places]);
 
-  async function saveName(e: FormEvent) {
+  async function saveProfile(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
-      setProfile(await updateProfile(user.id, { display_name: name.trim() }));
+      setProfile(await updateProfile(user.id, { display_name: name.trim(), home_country_code: home || null }));
       setMsg({ kind: 'success', text: 'Profilen er gemt.' });
     } catch (err) {
       setMsg({ kind: 'error', text: errorMessage(err) });
@@ -69,7 +72,14 @@ export default function ProfilePage() {
   return (
     <div className="page page--narrow">
       <h1>Hej{profile?.display_name ? `, ${profile.display_name}` : ''} 👋</h1>
-      <p className="muted">{user.email}</p>
+      <p className="muted">
+        {profile?.home_country_code && (
+          <>
+            {flagEmoji(profile.home_country_code)} Fra {countryName(profile.home_country_code)} ·{' '}
+          </>
+        )}
+        {user.email}
+      </p>
 
       <div className="stats stats--large">
         <div>
@@ -98,7 +108,10 @@ export default function ProfilePage() {
             {stats.countries.map((c) => (
               <li key={c.code ?? c.name}>
                 <span className="country-list__flag">{flagEmoji(c.code)}</span>
-                <span>{c.name}</span>
+                <span>
+                  {c.name}
+                  {c.code && c.code === profile?.home_country_code && <span className="tag">Hjemland</span>}
+                </span>
                 <span className="muted small">{plural(c.count, 'sted', 'steder')}</span>
               </li>
             ))}
@@ -113,10 +126,24 @@ export default function ProfilePage() {
 
       <section className="card">
         <h2>Profil</h2>
-        <form className="form" onSubmit={saveName}>
+        <form className="form" onSubmit={saveProfile}>
           <label>
             Visningsnavn
             <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Dit navn" />
+          </label>
+          <label>
+            Jeg kommer fra
+            <div className="input-with-prefix">
+              <span>{flagEmoji(home)}</span>
+              <select value={home} onChange={(e) => setHome(e.target.value)}>
+                <option value="">Vælg land…</option>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </label>
           <div className="form__actions">
             <button type="button" className="btn" onClick={resetPassword}>

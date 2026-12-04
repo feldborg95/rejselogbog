@@ -193,7 +193,8 @@ code {
 }
 
 input,
-textarea {
+textarea,
+select {
   width: 100%;
   font: inherit;
   font-size: max(16px, 1rem); /* undgår zoom på iOS */
@@ -245,8 +246,26 @@ textarea {
   background: #fff;
   padding-left: 0.7rem;
 }
-.input-with-prefix input {
+.input-with-prefix input,
+.input-with-prefix select {
   border: none;
+}
+.input-with-prefix select:focus {
+  outline: none;
+}
+select {
+  cursor: pointer;
+}
+.tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
 }
 .input-with-prefix:focus-within {
   outline: 2px solid var(--primary);
