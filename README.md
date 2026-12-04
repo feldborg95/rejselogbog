@@ -1,0 +1,89 @@
+# 🌍 Rejselogbog
+
+Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdenskort over de steder, du har været, skriv noter og gem billederne fra hver tur.
+
+**Funktioner**
+
+- Profil med login (e-mail + adgangskode), glemt adgangskode og visningsnavn
+- Interaktivt verdenskort (Leaflet + OpenStreetMap) med en pin pr. sted
+- Tilføj steder ved at søge (by, sted, land) eller ved at klikke direkte på kortet
+- Datoer, land med flag, og noter pr. sted
+- Upload af billeder (træk-og-slip eller vælg fra mobilen). Billederne bliver automatisk roteret og komprimeret, og iPhone-billeder i HEIC konverteres
+- Galleri med fuldskærmsvisning, swipe og piletaster, billedtekster og sletning
+- Statistik: lande, steder, billeder og antal nætter ude
+- Billederne er private: kun du kan se dine egne, sikret med Row Level Security i databasen
+
+**Teknik:** React + TypeScript + Vite på frontend, [Supabase](https://supabase.com) til login, database og billedlager (gratis plan rækker langt), og hosting på [Vercel](https://vercel.com).
+
+---
+
+## 1. Opsæt Supabase (ca. 5 min)
+
+1. Opret en gratis konto på [supabase.com](https://supabase.com), og lav et **New project** (vælg fx regionen *Frankfurt* eller *Stockholm*).
+2. Gå til **SQL Editor → New query**, indsæt hele indholdet af [`supabase/schema.sql`](supabase/schema.sql), og tryk **Run**.
+   Det opretter tabellerne, sikkerhedsreglerne og billedlageret (`photos`-bucket).
+3. Gå til **Project Settings → API** og kopiér:
+   - **Project URL** → `VITE_SUPABASE_URL`
+   - **anon / public key** → `VITE_SUPABASE_ANON_KEY`
+
+   (Anon-nøglen må gerne ligge i frontend. Sikkerheden ligger i databasens regler. Brug **aldrig** `service_role`-nøglen her.)
+
+## 2. Kør lokalt
+
+Kræver Node 20 eller nyere.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Udfyld de to værdier i `.env`, og start så:
+
+```bash
+npm run dev
+```
+
+Åbn http://localhost:5173.
+
+## 3. Læg den på Vercel
+
+1. Push koden til GitHub (det er allerede gjort, hvis du læser det her på GitHub).
+2. På [vercel.com/new](https://vercel.com/new): **Import** repositoriet `rejselogbog`. Vercel finder selv ud af, at det er Vite.
+3. Under **Environment Variables** tilføjer du `VITE_SUPABASE_URL` og `VITE_SUPABASE_ANON_KEY` med værdierne fra trin 1.
+4. Tryk **Deploy**.
+5. Tilbage i Supabase: **Authentication → URL Configuration**
+   - **Site URL**: din Vercel-adresse, fx `https://rejselogbog.vercel.app`
+   - **Redirect URLs**: tilføj den samme adresse (og `http://localhost:5173` til lokal udvikling)
+
+   Det sørger for, at links i bekræftelses- og "glemt adgangskode"-mails peger på din app.
+
+> **Tip:** Vil du kunne logge ind med det samme uden at bekræfte e-mailen først, kan du slå
+> **Authentication → Sign In / Providers → Email → Confirm email** fra i Supabase.
+
+## Projektstruktur
+
+```
+src/
+  components/   Layout, Modal, WorldMap, PlaceSearch, PlaceForm, PhotoUploader, PhotoGallery
+  pages/        MapPage (kort + liste), PlacePage (et sted + billeder), ProfilePage, AuthPage
+  lib/          api.ts (Supabase-kald), geocode.ts (stedsøgning), image.ts (komprimering), auth.tsx
+supabase/
+  schema.sql    Database, sikkerhedsregler og billedlager
+vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning
+```
+
+## Kommandoer
+
+| Kommando            | Hvad den gør                        |
+| ------------------- | ----------------------------------- |
+| `npm run dev`       | Udviklingsserver med hot reload     |
+| `npm run build`     | Typecheck og produktionsbuild i `dist/` |
+| `npm run preview`   | Kør produktionsbuildet lokalt       |
+
+## Tredjepartstjenester
+
+- Kortfliser: © OpenStreetMap-bidragydere, © CARTO (gratis til ikke-kommerciel brug)
+- Stedsøgning: OpenStreetMap Nominatim (max ca. 1 søgning i sekundet, hvilket appen overholder)

@@ -1,0 +1,165 @@
+import { supabase } from './supabase';
+import { prepareImage } from './image';
+import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, Profile } from './types';
+
+const BUCKET = 'photos';
+const URL_TTL = 60 * 60 * 6; // signerede links gælder 6 timer
+
+export function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === 'object' && 'message' in err) return String((err as { message: unknown }).message);
+  return 'Der opstod en ukendt fejl';
+}
+
+function check<T>(res: { data: T; error: unknown }): NonNullable<T> {
+  if (res.error) throw res.error;
+  if (res.data == null) throw new Error('Ikke fundet');
+  return res.data as NonNullable<T>;
+}
+
+// ─── Signerede billed-links (bucket'en er privat) ─────────────────────────
+// Cache, så samme billede får samme URL og browseren kan genbruge sin cache.
+const urlCache = new Map<string, { url: string; expires: number }>();
+
+async function signedUrls(paths: string[]): Promise<Map<string, string>> {
+  const now = Date.now();
+  const result = new Map<string, string>();
+  const missing: string[] = [];
+  for (const p of new Set(paths)) {
+    const hit = urlCache.get(p);
+    if (hit && hit.expires > now + 60_000) result.set(p, hit.url);
+    else missing.push(p);
+  }
+  if (missing.length > 0) {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(missing, URL_TTL);
+    if (error) throw error;
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl) {
+        result.set(item.path, item.signedUrl);
+        urlCache.set(item.path, { url: item.signedUrl, expires: now + URL_TTL * 1000 });
+      }
+    }
+  }
+  return result;
+}
+
+async function withUrls(photos: Photo[]): Promise<PhotoWithUrl[]> {
+  const urls = await signedUrls(photos.map((p) => p.storage_path));
+  return photos.map((p) => ({ ...p, url: urls.get(p.storage_path) ?? '' }));
+}
+
+// ─── Profil ──────────────────────────────────────────────────────────────
+export async function getProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return data as Profile | null;
+}
+
+export async function updateProfile(
+  userId: string,
+  patch: Partial<Pick<Profile, 'display_name' | 'home_country_code'>>,
+): Promise<Profile> {
+  // upsert, så det også virker for brugere oprettet før triggeren fandtes
+  return check(
+    await supabase
+      .from('profiles')
+      .upsert({ id: userId, ...patch })
+      .select()
+      .single(),
+  ) as Profile;
+}
+
+// ─── Steder ──────────────────────────────────────────────────────────────
+interface PlaceRow extends Place {
+  photo_count: { count: number }[];
+  cover: { storage_path: string }[];
+}
+
+export async function listPlaces(): Promise<PlaceSummary[]> {
+  const rows = check(
+    await supabase
+      .from('places')
+      .select('*, photo_count:photos(count), cover:photos(storage_path)')
+      .order('visited_from', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .order('created_at', { referencedTable: 'cover', ascending: true })
+      .limit(1, { referencedTable: 'cover' }),
+  ) as unknown as PlaceRow[];
+
+  const coverPaths = rows.map((r) => r.cover[0]?.storage_path).filter((p): p is string => Boolean(p));
+  const urls = coverPaths.length ? await signedUrls(coverPaths) : new Map<string, string>();
+
+  return rows.map(({ photo_count, cover, ...place }) => ({
+    ...place,
+    photo_count: photo_count[0]?.count ?? 0,
+    cover_url: cover[0] ? (urls.get(cover[0].storage_path) ?? null) : null,
+  }));
+}
+
+export async function getPlace(id: string): Promise<Place> {
+  return check(await supabase.from('places').select('*').eq('id', id).single()) as Place;
+}
+
+export async function createPlace(input: PlaceInput): Promise<Place> {
+  return check(await supabase.from('places').insert(input).select().single()) as Place;
+}
+
+export async function updatePlace(id: string, input: PlaceInput): Promise<Place> {
+  return check(await supabase.from('places').update(input).eq('id', id).select().single()) as Place;
+}
+
+export async function deletePlace(id: string): Promise<void> {
+  // Fjern først filerne – rækkerne i photos slettes automatisk (on delete cascade)
+  const { data: photos, error } = await supabase.from('photos').select('storage_path').eq('place_id', id);
+  if (error) throw error;
+  const paths = (photos ?? []).map((p) => p.storage_path as string);
+  if (paths.length) {
+    const { error: rmErr } = await supabase.storage.from(BUCKET).remove(paths);
+    if (rmErr) throw rmErr;
+  }
+  const { error: delErr } = await supabase.from('places').delete().eq('id', id);
+  if (delErr) throw delErr;
+}
+
+// ─── Billeder ────────────────────────────────────────────────────────────
+export async function listPhotos(placeId: string): Promise<PhotoWithUrl[]> {
+  const rows = check(
+    await supabase.from('photos').select('*').eq('place_id', placeId).order('created_at', { ascending: true }),
+  ) as Photo[];
+  return withUrls(rows);
+}
+
+export async function uploadPhoto(userId: string, placeId: string, file: File): Promise<PhotoWithUrl> {
+  const img = await prepareImage(file);
+  const path = `${userId}/${placeId}/${crypto.randomUUID()}.jpg`;
+
+  const { error: upErr } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, img.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+  if (upErr) throw upErr;
+
+  const { data, error } = await supabase
+    .from('photos')
+    .insert({ place_id: placeId, storage_path: path, width: img.width, height: img.height })
+    .select()
+    .single();
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([path]); // ryd op, så der ikke ligger forældreløse filer
+    throw error;
+  }
+  const [photo] = await withUrls([data as Photo]);
+  return photo;
+}
+
+export async function updatePhotoCaption(id: string, caption: string | null): Promise<void> {
+  const { error } = await supabase.from('photos').update({ caption }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deletePhoto(photo: Photo): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).remove([photo.storage_path]);
+  if (error) throw error;
+  const { error: delErr } = await supabase.from('photos').delete().eq('id', photo.id);
+  if (delErr) throw delErr;
+  urlCache.delete(photo.storage_path);
+}

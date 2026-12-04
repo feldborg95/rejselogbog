@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import { flagEmoji, searchPlaces, type GeoResult } from '../lib/geocode';
+
+interface Props {
+  onSelect: (result: GeoResult) => void;
+}
+
+export default function PlaceSearch({ onSelect }: Props) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<GeoResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setResults([]);
+      setError(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    // Debounce – Nominatim tillader max 1 kald i sekundet
+    const t = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        setResults(await searchPlaces(q, ctrl.signal));
+        setError(null);
+      } catch (err) {
+        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : 'Søgning fejlede');
+      } finally {
+        if (!ctrl.signal.aborted) setLoading(false);
+      }
+    }, 600);
+    return () => {
+      window.clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [query]);
+
+  function choose(r: GeoResult) {
+    onSelect(r);
+    setQuery('');
+    setResults([]);
+  }
+
+  return (
+    <div className="search">
+      <input
+        type="search"
+        placeholder="Søg efter by, sted eller land…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        aria-label="Søg efter sted"
+      />
+      {loading && <div className="search__hint muted small">Søger…</div>}
+      {error && <div className="search__hint alert alert--error">{error}</div>}
+      {results.length > 0 && (
+        <ul className="search__results">
+          {results.map((r, i) => (
+            <li key={`${r.lat},${r.lng},${i}`}>
+              <button type="button" onClick={() => choose(r)}>
+                <span>{flagEmoji(r.countryCode)}</span>
+                <span>
+                  <strong>{r.name}</strong>
+                  <span className="muted small block">{r.displayName}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

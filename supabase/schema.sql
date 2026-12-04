@@ -1,0 +1,133 @@
+-- Rejselogbog – databaseopsætning til Supabase
+-- Kør hele filen i Supabase: SQL Editor → New query → indsæt → Run.
+-- Filen kan køres flere gange uden at gå i stykker.
+
+-- ─────────────────────────────────────────────────────────────
+-- Profiler
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.profiles (
+  id          uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null default '' check (char_length(display_name) <= 80),
+  home_country_code text check (home_country_code ~ '^[A-Z]{2}$'),
+  created_at  timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "Egen profil: læs" on public.profiles;
+create policy "Egen profil: læs" on public.profiles
+  for select using (auth.uid() = id);
+
+drop policy if exists "Egen profil: opdater" on public.profiles;
+create policy "Egen profil: opdater" on public.profiles
+  for update using (auth.uid() = id) with check (auth.uid() = id);
+
+-- Opret automatisk en profil, når en bruger tilmelder sig
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (new.id, coalesce(left(new.raw_user_meta_data ->> 'display_name', 80), ''))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ─────────────────────────────────────────────────────────────
+-- Steder (pins på kortet)
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.places (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name         text not null check (char_length(name) between 1 and 200),
+  country      text,
+  country_code text check (country_code ~ '^[A-Z]{2}$'),
+  lat          double precision not null check (lat between -90 and 90),
+  lng          double precision not null check (lng between -180 and 180),
+  visited_from date,
+  visited_to   date,
+  notes        text check (char_length(notes) <= 10000),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  constraint places_dates_ok check (visited_to is null or visited_from is null or visited_to >= visited_from)
+);
+
+create index if not exists places_user_idx on public.places (user_id, visited_from desc);
+
+alter table public.places enable row level security;
+
+drop policy if exists "Egne steder" on public.places;
+create policy "Egne steder" on public.places
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists places_touch on public.places;
+create trigger places_touch before update on public.places
+  for each row execute function public.touch_updated_at();
+
+-- ─────────────────────────────────────────────────────────────
+-- Billeder
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.photos (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  place_id     uuid not null references public.places (id) on delete cascade,
+  storage_path text not null unique,
+  caption      text check (char_length(caption) <= 500),
+  width        int,
+  height       int,
+  taken_at     timestamptz,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists photos_place_idx on public.photos (place_id, created_at);
+
+alter table public.photos enable row level security;
+
+drop policy if exists "Egne billeder" on public.photos;
+create policy "Egne billeder" on public.photos
+  for all using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.places p where p.id = place_id and p.user_id = auth.uid())
+  );
+
+-- ─────────────────────────────────────────────────────────────
+-- Storage: privat bucket. Filer ligger som <user_id>/<place_id>/<fil>
+-- ─────────────────────────────────────────────────────────────
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 15728640, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Egne filer: læs" on storage.objects;
+create policy "Egne filer: læs" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Egne filer: upload" on storage.objects;
+create policy "Egne filer: upload" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Egne filer: slet" on storage.objects;
+create policy "Egne filer: slet" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
