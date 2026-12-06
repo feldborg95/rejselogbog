@@ -387,7 +387,7 @@ export default function GoogleImport() {
       <div className="card google-summary">
         <p>
           {t("Vi fandt")} <strong>{plural(analysis.trips.length, 'rejse', 'rejser')}</strong> {t("med")}{' '}
-          <strong>{plural(allStays.length, 'sted', 'steder')}</strong> i {plural(analysis.visits, 'besøg', 'besøg')} {t("fra")} {years}.
+          <strong>{plural(allStays.length, 'sted', 'steder')}</strong> {t('i')} {plural(analysis.visits, 'besøg', 'besøg')} {t("fra")} {years}.
         </p>
         <label className="google-summary__distance">
           <span>{t("Tæl steder mindst")}</span>
@@ -406,7 +406,7 @@ export default function GoogleImport() {
               {plural(needsLookup.length, 'sted', 'steder')} {t("mangler navn og land.")}
             </span>
             <button className="btn" onClick={lookupNames}>
-              {t("Find navne (ca.")} {Math.ceil((needsLookup.length * 1.1) / 60)} min.)
+              {t('Find navne (ca. {0} min.)', { 0: Math.ceil((needsLookup.length * 1.1) / 60) })}
             </button>
           </div>
         )}

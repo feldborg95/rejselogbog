@@ -16,7 +16,8 @@ function detect(): Lang {
   } catch {
     // ignorer
   }
-  if (typeof navigator === 'undefined') return 'da';
+  // Uden browser (fx i tests) er dansk standard
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'da';
   // Dansk (og norsk/svensk, som forstår dansk) får dansk – alle andre engelsk
   return /^(da|nb|nn|no|sv)\b/i.test(navigator.language ?? '') ? 'da' : 'en';
 }

@@ -25,6 +25,9 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
 - **Dit rejseår**: et flot årsoverblik (`/rejsear`) med lande, km, nye lande, måned for måned og højdepunkter – og et billede, du kan gemme eller dele
 - **Statistik**: lande, % af verden, verdensdele, km rejst, længste tur, flest besøgte land, yderpunkter, favoritter og "dengang for et år siden"
+- **Milepæle**: 29 små præstationer (første pin, 10 lande, over polarcirklen, jorden rundt i km, hele Norden …) med fremskridt og datoen, du nåede dem. Nye milepæle fejres med konfetti
+- **Søg i alt** (Ctrl/⌘+K eller `/`): find steder, rejser, noter, billedtekster og sider på én gang. Søgningen ignorerer accenter, så "malmo" finder "Malmö", og virker også uden net
+- **Dansk og engelsk**: sproget følger browseren og kan skiftes på forsiden eller under Profil → Udseende
 - Billederne er private: kun du kan se dine egne, sikret med Row Level Security i databasen
 
 **Teknik:** React + TypeScript + Vite på frontend, [Supabase](https://supabase.com) til login, database og billedlager (gratis plan rækker langt), og hosting på [Vercel](https://vercel.com).

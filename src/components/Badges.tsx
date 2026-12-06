@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Modal from './Modal';
-import { t } from '../i18n';
+import { locale, t } from '../i18n';
 import { formatMonth } from '../lib/format';
 import { computeBadges, markSeen, newlyAchieved, type Badge } from '../lib/badges';
 import { useAccount } from '../lib/account';
@@ -32,12 +32,13 @@ export function BadgeGrid({ badges }: { badges: Badge[] }) {
             {b.achieved ? (
               <span className="badge__when small">{b.achievedOn ? t('Opnået {0}', { 0: formatMonth(b.achievedOn) }) : t('Opnået')}</span>
             ) : (
-              <span className="badge__progress" aria-label={t('{0} af {1}', { 0: b.current.toLocaleString(), 1: b.target.toLocaleString() })}>
-                <span className="badge__bar">
+              <span className="badge__progress">
+                <span className="sr-only">{t('{0} af {1}', { 0: b.current.toLocaleString(locale()), 1: b.target.toLocaleString(locale()) })}</span>
+                <span className="badge__bar" aria-hidden="true">
                   <span style={{ width: `${(b.current / b.target) * 100}%` }} />
                 </span>
                 <span className="small" aria-hidden="true">
-                  {b.current.toLocaleString()}/{b.target.toLocaleString()}
+                  {b.current.toLocaleString(locale())}/{b.target.toLocaleString(locale())}
                 </span>
               </span>
             )}

@@ -179,7 +179,7 @@ export default function StatsPage() {
           <div className="progress__bar" style={{ width: `${Math.max(pct, 1)}%` }} />
         </div>
         <p className="muted small">
-          {s.countries} {t("af")} {WORLD_COUNTRIES} lande. {s.countries < WORLD_COUNTRIES && t("Kun {0} tilbage 😉", { 0: WORLD_COUNTRIES - s.countries })}
+          {t('{0} af {1} lande.', { 0: s.countries, 1: WORLD_COUNTRIES })} {s.countries < WORLD_COUNTRIES && t("Kun {0} tilbage 😉", { 0: WORLD_COUNTRIES - s.countries })}
         </p>
         <ul className="continents">
           {CONTINENTS.map((c) => (
@@ -207,7 +207,7 @@ export default function StatsPage() {
               {place.cover_url && <img crossOrigin="anonymous" src={place.cover_url} alt="" />}
               <span>
                 <strong>
-                  {t("For")} {yearsAgo === 1 ? t("et år") : t("{0} år", { 0: yearsAgo })} siden: {flagEmoji(place.country_code)} {place.name}
+                  {yearsAgo === 1 ? t('For et år siden:') : t('For {0} år siden:', { 0: yearsAgo })} {flagEmoji(place.country_code)} {place.name}
                 </strong>
                 <span className="small">{formatPeriod(place.visited_from, place.visited_to)}</span>
               </span>

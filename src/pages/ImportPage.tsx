@@ -307,7 +307,7 @@ function PhotoImport() {
       {phase === 'review' && (
         <>
           <p className="import-summary">
-            {t("Vi fandt")} <strong>{plural(groups.filter((g) => g.lat !== null).length, 'sted', 'steder')}</strong> i{' '}
+            {t("Vi fandt")} <strong>{plural(groups.filter((g) => g.lat !== null).length, 'sted', 'steder')}</strong> {t('i')}{' '}
             {plural(groups.reduce((n, g) => n + g.photos.length, 0), 'billede', 'billeder')}{t(". Tjek forslagene og tryk importér.")}
           </p>
 

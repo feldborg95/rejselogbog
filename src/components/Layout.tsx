@@ -85,9 +85,13 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <button className="search-trigger" onClick={() => setSearching(true)} aria-label={t('Søg i alt')} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+        <button className="search-trigger" onClick={() => setSearching(true)} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
           <Search size={17} aria-hidden="true" />
-          <span className="search-trigger__label">{t('Søg')}</span>
+          {/* Navnet ("Søg i alt") indeholder den synlige tekst ("Søg"), så talestyring virker */}
+          <span className="search-trigger__label">
+            {t('Søg')}
+            <span className="sr-only">{t(' i alt')}</span>
+          </span>
           <kbd className="search-trigger__kbd" aria-hidden="true">
             {isMac ? '⌘K' : 'Ctrl K'}
           </kbd>
