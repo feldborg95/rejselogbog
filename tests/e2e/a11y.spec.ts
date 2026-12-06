@@ -12,6 +12,7 @@ let placeUrl = '';
 async function audit(name: string) {
   // Vent til siden er færdig med at hente
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     // Leaflets egne kortkontroller og kortbilleder er uden for vores kontrol
@@ -28,7 +29,9 @@ async function audit(name: string) {
 }
 
 test.beforeAll(async ({ browser }) => {
-  const context = await browser.newContext(); // axe kræver en side fra en egen context
+  // axe kræver en side fra en egen context. Reduceret bevægelse: ingen halvgennemsigtige
+  // elementer midt i en animation, når kontrasten måles.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
   page = await context.newPage();
   await fakeExternal(context);
 });
