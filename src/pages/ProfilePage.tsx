@@ -3,6 +3,7 @@ import { toast } from '../lib/toast';
 import { Camera, Download, LogOut, Map as MapIcon, Package, Palette, Satellite, Settings, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
 import { SectionTitle } from '../components/Title';
 import InstallApp from '../components/InstallApp';
+import RestoreBackup from '../components/RestoreBackup';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import PrivacyInfo from '../components/PrivacyInfo';
@@ -366,7 +367,7 @@ export default function ProfilePage() {
       {/* ─── Dine data ─── */}
       <section className="card settings-section" id="data">
         <SectionTitle icon={Package}>Dine data</SectionTitle>
-        <DataSection />
+        <DataSection userId={user.id} />
       </section>
 
       {/* ─── Konto ─── */}
@@ -426,16 +427,17 @@ function ThumbnailTool() {
 }
 
 // ─── Dine data: overblik og eksport ──────────────────────────────────────
-function DataSection() {
+function DataSection({ userId }: { userId: string }) {
   const [counts, setCounts] = useState<DataCounts | null>(null);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
 
-  useEffect(() => {
+  const refreshCounts = useCallback(() => {
     countMyData()
       .then(setCounts)
       .catch(() => setCounts(null));
   }, []);
+  useEffect(refreshCounts, [refreshCounts]);
 
   async function run(withPhotos: boolean) {
     setMsg(null);
@@ -497,6 +499,13 @@ function DataSection() {
         Du får en ZIP-fil med <code>data.json</code> (alt samlet), <code>steder.csv</code> (regneark),{' '}
         <code>steder.geojson</code> (til kortprogrammer som Google Earth) og dine billeder i en mappe pr. sted.
       </p>
+      <div className="form__field">
+        <span className="form__label">Gendan</span>
+        <span className="muted small">
+          Læg en backup ind igen – fx på en ny konto. Steder, du allerede har, springes over, så intet bliver dobbelt.
+        </span>
+        <RestoreBackup userId={userId} onDone={refreshCounts} />
+      </div>
       {msg && <p className={`alert alert--${msg.kind}`}>{msg.text}</p>}
     </>
   );

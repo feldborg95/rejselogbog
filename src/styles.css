@@ -2691,3 +2691,25 @@ h1 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Gendan fra backup */
+.restore-summary {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.checkbox {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+.checkbox input {
+  width: auto;
+  margin-top: 0.2rem;
+  accent-color: var(--primary);
+}
