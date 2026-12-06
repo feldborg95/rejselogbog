@@ -7,6 +7,8 @@ import ErrorBoundary from './ErrorBoundary';
 import { setPrefs, useResolvedTheme } from '../lib/prefs';
 import { BookOpen, ChartColumn, Luggage, Map as MapIcon, Moon, Sun, type LucideIcon } from 'lucide-react';
 import Toaster from './Toaster';
+import { useOnline } from '../lib/pwa';
+import { WifiOff } from 'lucide-react';
 
 export const APP_NAME = 'Rejselogbog';
 
@@ -23,6 +25,7 @@ export default function Layout() {
   const theme = useResolvedTheme();
   const user = useUser();
   const { settings } = useAccount();
+  const online = useOnline();
 
   // Hent profil og indstillinger én gang efter login
   useEffect(() => {
@@ -55,6 +58,12 @@ export default function Layout() {
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
       </header>
+      {!online && (
+        <div className="offline-banner" role="status">
+          <WifiOff size={16} aria-hidden="true" />
+          <span>Du er offline. Du ser dine senest hentede data – ændringer kan ikke gemmes, før du er online igen.</span>
+        </div>
+      )}
       <main className="main">
         {/* key: fejlsiden nulstilles, når man navigerer videre */}
         <ErrorBoundary key={pathname}>

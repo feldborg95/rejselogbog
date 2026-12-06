@@ -64,7 +64,7 @@ function Routing() {
 
 function Splash() {
   return (
-    <div className="splash" aria-label="Indlæser">
+    <div className="splash" role="status" aria-label="Indlæser">
       <img src="/favicon.svg" alt="" width={56} height={56} />
     </div>
   );

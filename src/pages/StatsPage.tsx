@@ -190,7 +190,7 @@ export default function StatsPage() {
           <SectionTitle icon={History}>Minder fra denne uge</SectionTitle>
           {s.memories.map(({ place, yearsAgo }) => (
             <Link key={place.id} to={`/sted/${place.id}`} className="memory__item">
-              {place.cover_url && <img src={place.cover_url} alt="" />}
+              {place.cover_url && <img crossOrigin="anonymous" src={place.cover_url} alt="" />}
               <span>
                 <strong>
                   For {yearsAgo === 1 ? 'et år' : `${yearsAgo} år`} siden: {flagEmoji(place.country_code)} {place.name}

@@ -27,6 +27,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     locale: 'da-DK',
     timezoneId: 'Europe/Copenhagen',
+    // Service worker slås kun til i offline-testen (ellers kan den skjule netværkskald for testene)
+    serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

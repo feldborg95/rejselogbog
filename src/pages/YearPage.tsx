@@ -201,7 +201,7 @@ export default function YearPage() {
             <div className="stat-grid">
               {review.favourite && (
                 <Link to={`/sted/${review.favourite.id}`} className="card stat-card year-favourite">
-                  {review.favourite.cover_url && <img src={review.favourite.cover_url} alt="" />}
+                  {review.favourite.cover_url && <img crossOrigin="anonymous" src={review.favourite.cover_url} alt="" />}
                   <span className="stat-card__label">Årets højdepunkt</span>
                   <strong>
                     {flagEmoji(review.favourite.country_code)} {review.favourite.name}
@@ -251,7 +251,7 @@ export default function YearPage() {
                 {review.places.map((p) => (
                   <Link key={p.id} to={`/sted/${p.id}`} className="year-place">
                     <div className="year-place__img">
-                      {p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" /> : <span>{flagEmoji(p.country_code)}</span>}
+                      {p.cover_url ? <img crossOrigin="anonymous" src={p.cover_url} alt="" loading="lazy" /> : <span>{flagEmoji(p.country_code)}</span>}
                     </div>
                     <strong>{p.name}</strong>
                     <span className="muted small">{formatPeriod(p.visited_from, p.visited_to)}</span>

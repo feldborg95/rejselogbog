@@ -118,8 +118,13 @@ export default function TimelinePage() {
                       {p.photos.length > 0 && (
                         <div className="timeline__photos">
                           {p.photos.map((ph) => (
-                            <Link key={ph.id} to={`/sted/${p.id}`} title={ph.caption ?? undefined}>
-                              <img src={ph.url} alt={ph.caption ?? ''} loading="lazy" />
+                            <Link
+                              key={ph.id}
+                              to={`/sted/${p.id}`}
+                              title={ph.caption ?? undefined}
+                              aria-label={ph.caption ? `${ph.caption} – ${p.name}` : `Billede fra ${p.name}`}
+                            >
+                              <img crossOrigin="anonymous" src={ph.url} alt={ph.caption ?? ''} loading="lazy" />
                             </Link>
                           ))}
                           {p.photo_count > p.photos.length && (

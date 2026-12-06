@@ -2,7 +2,7 @@
   --bg: #f6f5f1;
   --surface: #ffffff;
   --text: #1c2526;
-  --muted: #6b7677;
+  --muted: #5b6667; /* mindst 4,5:1 kontrast på alle lyse flader (WCAG AA) */
   --border: #e3e1da;
   --primary: #0f766e;
   --primary-dark: #0b5c56;
@@ -2636,4 +2636,46 @@ h1 {
   .year-body {
     margin-top: -1rem;
   }
+}
+
+/* ═══ Offline ═══ */
+.offline-banner {
+  position: sticky;
+  top: var(--topbar);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: center;
+  background: var(--memory-b);
+  color: var(--memory-text);
+  border-bottom: 1px solid var(--memory-border);
+}
+.offline-banner svg {
+  flex: none;
+}
+.install-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+.install-note svg {
+  flex: none;
+  color: var(--primary);
+}
+.install-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.install-steps svg {
+  vertical-align: -3px;
+  color: var(--info-text);
 }

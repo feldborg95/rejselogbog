@@ -79,7 +79,7 @@ export default function TripsPage() {
         {cards.map(({ trip, stops, from, to, days, km, cover, flags }) => (
           <Link key={trip.id} to={`/rejser/${trip.id}`} className="trip-card">
             <div className="trip-card__cover">
-              {cover ? <img src={cover} alt="" loading="lazy" /> : <span>{flags || '🧳'}</span>}
+              {cover ? <img crossOrigin="anonymous" src={cover} alt="" loading="lazy" /> : <span>{flags || '🧳'}</span>}
             </div>
             <div className="trip-card__body">
               <strong>{trip.name}</strong>

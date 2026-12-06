@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { PREFS_KEY as KEY } from './storageKeys';
 
 // Små brugerindstillinger, gemt i browseren (localStorage) og delt mellem alle komponenter.
 
@@ -12,7 +13,6 @@ interface Prefs {
   countries: boolean;
 }
 
-const KEY = 'rejselogbog:prefs';
 const DEFAULTS: Prefs = { theme: 'system', base: 'map', countries: true };
 
 function read(): Prefs {

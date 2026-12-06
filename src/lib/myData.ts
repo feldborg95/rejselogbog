@@ -2,6 +2,7 @@
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { supabase } from './supabase';
 import type { Photo, Place, Profile, Trip } from './types';
+import { PREFS_KEY, URL_STORE } from './storageKeys';
 
 const BUCKET = 'photos';
 const PAGE = 1000; // Supabase returnerer højst 1000 rækker ad gangen
@@ -283,7 +284,8 @@ export async function deleteMyAccount(userId: string, onProgress: (label: string
   }
   // Ryd også det, appen har gemt i denne browser
   try {
-    localStorage.removeItem('rejselogbog:prefs');
+    localStorage.removeItem(PREFS_KEY);
+    localStorage.removeItem(URL_STORE);
   } catch {
     // ignorer
   }

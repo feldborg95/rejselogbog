@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { resetAccount } from './account';
+import { clearOfflineData } from './pwa';
 
 interface AuthState {
   session: Session | null;
@@ -27,7 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
-      if (event === 'SIGNED_OUT') resetAccount();
+      if (event === 'SIGNED_OUT') {
+        resetAccount();
+        void clearOfflineData(); // intet fra din konto bliver liggende på enheden
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
