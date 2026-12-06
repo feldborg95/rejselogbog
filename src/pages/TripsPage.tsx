@@ -9,6 +9,7 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { chronological, formatKm, routeKm, span } from '../lib/travel';
 import type { PlaceSummary, Trip } from '../lib/types';
+import { t } from '../i18n';
 
 export default function TripsPage() {
   const navigate = useNavigate();
@@ -52,11 +53,11 @@ export default function TripsPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <PageTitle icon={Luggage}>Rejser</PageTitle>
-          <p className="muted">Saml flere steder til én rejse, fx "Interrail 2023" – så tegnes ruten på kortet.</p>
+          <PageTitle icon={Luggage}>{t("Rejser")}</PageTitle>
+          <p className="muted">{t("Saml flere steder til én rejse, fx \"Interrail 2023\" – så tegnes ruten på kortet.")}</p>
         </div>
         <button className="btn btn--primary" onClick={() => setCreating(true)}>
-          <Plus size={17} aria-hidden="true" /> Ny rejse
+          <Plus size={17} aria-hidden="true" /> {t("Ny rejse")}
         </button>
       </header>
 
@@ -67,10 +68,10 @@ export default function TripsPage() {
         <div className="card empty">
           <p className="empty__icon">🗺️</p>
           <p>
-            <strong>Ingen rejser endnu</strong>
+            <strong>{t("Ingen rejser endnu")}</strong>
           </p>
           <p className="muted small">
-            Opret en rejse her, eller vælg "Ny rejse…" når du tilføjer eller redigerer et sted.
+            {t("Opret en rejse her, eller vælg \"Ny rejse…\" når du tilføjer eller redigerer et sted.")}
           </p>
         </div>
       )}
@@ -83,7 +84,7 @@ export default function TripsPage() {
             </div>
             <div className="trip-card__body">
               <strong>{trip.name}</strong>
-              <span className="muted small">{formatPeriod(from, to) || 'Ingen datoer'}</span>
+              <span className="muted small">{formatPeriod(from, to) || t("Ingen datoer")}</span>
               <span className="small">
                 {flags} · {plural(stops.length, 'stop', 'stop')}
                 {days ? ` · ${plural(days, 'dag', 'dage')}` : ''}
@@ -95,7 +96,7 @@ export default function TripsPage() {
       </div>
 
       {creating && (
-        <Modal title="Ny rejse" onClose={close}>
+        <Modal title={t("Ny rejse")} onClose={close}>
           <NewTripForm
             onCancel={close}
             onCreated={(t) => navigate(`/rejser/${t.id}`)}
@@ -140,15 +141,15 @@ export function NewTripForm({
   return (
     <form className="form" onSubmit={submit}>
       <label>
-        Navn
-        <input required maxLength={120} placeholder="Fx Interrail 2023" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        {t("Navn")}
+        <input required maxLength={120} placeholder={t("Fx Interrail 2023")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </label>
       <label>
-        Beskrivelse
+        {t("Beskrivelse")}
         <textarea
           rows={3}
           maxLength={2000}
-          placeholder="Hvem var med? Hvad var planen?"
+          placeholder={t("Hvem var med? Hvad var planen?")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -156,10 +157,10 @@ export function NewTripForm({
       {error && <p className="alert alert--error">{error}</p>}
       <div className="form__actions">
         <button type="button" className="btn" onClick={onCancel} disabled={busy}>
-          Annuller
+          {t("Annuller")}
         </button>
         <button className="btn btn--primary" disabled={busy}>
-          {busy ? 'Gemmer…' : onSubmit ? 'Gem' : 'Opret rejse'}
+          {busy ? t("Gemmer…") : onSubmit ? t("Gem") : t("Opret rejse")}
         </button>
       </div>
     </form>

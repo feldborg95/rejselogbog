@@ -1,27 +1,63 @@
-import { Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { PageSkeleton } from './Skeleton';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { loadAccount, useAccount } from '../lib/account';
 import { useUser } from '../lib/auth';
 import ErrorBoundary from './ErrorBoundary';
 import { setPrefs, useResolvedTheme } from '../lib/prefs';
-import { BookOpen, ChartColumn, Luggage, Map as MapIcon, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChartColumn, Luggage, Map as MapIcon, Moon, Search, Sun, type LucideIcon } from 'lucide-react';
 import Toaster from './Toaster';
 import { useOnline } from '../lib/pwa';
 import { WifiOff } from 'lucide-react';
+import { t } from '../i18n';
 
 export const APP_NAME = 'Rejselogbog';
 
+// Søgevinduet hentes først, når det åbnes
+const CommandPalette = lazy(() => import('./CommandPalette'));
+const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+
 const NAV: { to: string; label: string; icon: LucideIcon | null; end?: boolean }[] = [
-  { to: '/', label: 'Kort', icon: MapIcon, end: true },
-  { to: '/rejser', label: 'Rejser', icon: Luggage },
-  { to: '/tidslinje', label: 'Tidslinje', icon: BookOpen },
-  { to: '/statistik', label: 'Statistik', icon: ChartColumn },
-  { to: '/profil', label: 'Profil', icon: null }, // viser brugerens avatar
+  { to: '/', label: t("Kort"), icon: MapIcon, end: true },
+  { to: '/rejser', label: t("Rejser"), icon: Luggage },
+  { to: '/tidslinje', label: t("Tidslinje"), icon: BookOpen },
+  { to: '/statistik', label: t("Statistik"), icon: ChartColumn },
+  { to: '/profil', label: t("Profil"), icon: null }, // viser brugerens avatar
 ];
 
 export default function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const [searching, setSearching] = useState(false);
+
+  // Ctrl/⌘+K (eller "/" når man ikke skriver) åbner søgningen
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLElement)?.isContentEditable;
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearching((s) => !s);
+      } else if (e.key === '/' && !typing) {
+        e.preventDefault();
+        setSearching(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Links med #anker (fx /statistik#milepaele) scroller ned, når indholdet er hentet
+  useEffect(() => {
+    if (!hash) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (el || ++tries > 30) {
+        window.clearInterval(timer);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [pathname, hash]);
   const theme = useResolvedTheme();
   const user = useUser();
   const { settings } = useAccount();
@@ -49,11 +85,22 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <button className="search-trigger" onClick={() => setSearching(true)} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+          <Search size={17} aria-hidden="true" />
+          {/* Navnet ("Søg i alt") indeholder den synlige tekst ("Søg"), så talestyring virker */}
+          <span className="search-trigger__label">
+            {t('Søg')}
+            <span className="sr-only">{t(' i alt')}</span>
+          </span>
+          <kbd className="search-trigger__kbd" aria-hidden="true">
+            {isMac ? '⌘K' : 'Ctrl K'}
+          </kbd>
+        </button>
         <button
           className="icon-btn theme-toggle"
           onClick={() => setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}
-          aria-label={theme === 'dark' ? 'Skift til lys tilstand' : 'Skift til mørk tilstand'}
-          title={theme === 'dark' ? 'Lys tilstand' : 'Mørk tilstand'}
+          aria-label={theme === 'dark' ? t("Skift til lys tilstand") : t("Skift til mørk tilstand")}
+          title={theme === 'dark' ? t("Lys tilstand") : t("Mørk tilstand")}
         >
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
@@ -61,7 +108,7 @@ export default function Layout() {
       {!online && (
         <div className="offline-banner" role="status">
           <WifiOff size={16} aria-hidden="true" />
-          <span>Du er offline. Du ser dine senest hentede data – ændringer kan ikke gemmes, før du er online igen.</span>
+          <span>{t("Du er offline. Du ser dine senest hentede data – ændringer kan ikke gemmes, før du er online igen.")}</span>
         </div>
       )}
       <main className="main">
@@ -73,6 +120,11 @@ export default function Layout() {
         </ErrorBoundary>
       </main>
       <Toaster />
+      {searching && (
+        <Suspense fallback={null}>
+          <CommandPalette onClose={() => setSearching(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

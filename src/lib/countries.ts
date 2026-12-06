@@ -1,4 +1,5 @@
-// Alle lande (ISO 3166-1 alpha-2). Navnene oversættes af browseren til dansk.
+// Alle lande (ISO 3166-1 alpha-2). Navnene oversættes af browseren til det valgte sprog.
+import { lang, locale } from '../i18n';
 const CODES =
   'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
   'CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +
@@ -10,7 +11,7 @@ const CODES =
 
 let names: Intl.DisplayNames | null = null;
 try {
-  names = new Intl.DisplayNames(['da'], { type: 'region' });
+  names = new Intl.DisplayNames([lang], { type: 'region' });
 } catch {
   // meget gamle browsere – vi viser så bare landekoden
 }
@@ -22,4 +23,4 @@ export function countryName(code: string | null | undefined): string {
 
 export const COUNTRIES: { code: string; name: string }[] = CODES.split(' ')
   .map((code) => ({ code, name: countryName(code) }))
-  .sort((a, b) => a.name.localeCompare(b.name, 'da'));
+  .sort((a, b) => a.name.localeCompare(b.name, locale()));

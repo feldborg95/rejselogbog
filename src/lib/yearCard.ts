@@ -1,6 +1,8 @@
 // Tegner et delbart billede af rejseåret (1080×1350 – passer til Instagram/Facebook).
 import { flagEmoji } from './geocode';
 import type { YearReview } from './yearReview';
+import { locale } from '../i18n';
+import { t } from '../i18n';
 
 const W = 1080;
 const H = 1350;
@@ -65,17 +67,17 @@ export async function drawYearCard(review: YearReview, who: { name: string; avat
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.font = `600 40px ${FONT}`;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`${who.avatar}  ${who.name ? `${who.name}s rejseår` : 'Mit rejseår'}`, 80, 140);
+  ctx.fillText(`${who.avatar}  ${who.name ? t('{0}s rejseår', { 0: who.name }) : t('Mit rejseår')}`, 80, 140);
   ctx.fillStyle = '#ffffff';
   ctx.font = `800 210px ${FONT}`;
   ctx.fillText(String(review.year), 70, 340);
 
   // Tal
   const stats: [string, string][] = [
-    [String(review.countries.length), review.countries.length === 1 ? 'land' : 'lande'],
-    [String(review.places.length), review.places.length === 1 ? 'sted' : 'steder'],
-    [Math.round(review.km).toLocaleString('da-DK'), 'km rejst'],
-    [String(review.nights), review.nights === 1 ? 'nat ude' : 'nætter ude'],
+    [String(review.countries.length), t(review.countries.length === 1 ? 'land' : 'lande')],
+    [String(review.places.length), t(review.places.length === 1 ? 'sted' : 'steder')],
+    [Math.round(review.km).toLocaleString(locale()), t('km rejst')],
+    [String(review.nights), t(review.nights === 1 ? 'nat ude' : 'nætter ude')],
   ];
   stats.forEach(([value, label], i) => {
     const x = 80 + (i % 2) * 470;
@@ -96,7 +98,7 @@ export async function drawYearCard(review: YearReview, who: { name: string; avat
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.font = `500 32px ${FONT}`;
     ctx.fillText(
-      `${review.newCountries.length} ${review.newCountries.length === 1 ? 'nyt land' : 'nye lande'} for første gang`,
+      t(review.newCountries.length === 1 ? '{0} nyt land for første gang' : '{0} nye lande for første gang', { 0: review.newCountries.length }),
       80,
       885,
     );
@@ -123,9 +125,9 @@ export async function drawYearCard(review: YearReview, who: { name: string; avat
   // Fod
   ctx.fillStyle = 'rgba(255,255,255,0.6)';
   ctx.font = `600 30px ${FONT}`;
-  ctx.fillText('📍 Rejselogbog', 80, H - 50);
+  ctx.fillText('📍 Rejselogbog', 80, H - 50); // appens navn oversættes ikke
 
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Billedet kunne ikke laves'))), 'image/png'),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Billedet kunne ikke laves')))), 'image/png'),
   );
 }

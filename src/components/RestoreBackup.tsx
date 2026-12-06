@@ -5,6 +5,7 @@ import { errorMessage, listPlaces, listTrips } from '../lib/api';
 import { plural } from '../lib/format';
 import { parseBackup, planRestore, restoreBackup, type Backup, type RestorePlan, type RestoreResult } from '../lib/restore';
 import { toast } from '../lib/toast';
+import { locale, t } from '../i18n';
 
 /** "Gendan fra backup" under Profil → Dine data */
 export default function RestoreBackup({ userId, onDone }: { userId: string; onDone: () => void }) {
@@ -46,13 +47,13 @@ export default function RestoreBackup({ userId, onDone }: { userId: string; onDo
   async function run() {
     if (!backup || !plan) return;
     setError(null);
-    setProgress({ done: 0, total: 1, label: 'Starter…' });
+    setProgress({ done: 0, total: 1, label: t("Starter…") });
     try {
       const r = await restoreBackup(userId, backup, plan, { profile: withProfile }, (done, total, label) =>
         setProgress({ done, total, label }),
       );
       setResult(r);
-      toast(`${plural(r.places, 'sted', 'steder')} er gendannet`);
+      toast(t("{0} er gendannet", { 0: plural(r.places, 'sted', 'steder') }));
       onDone();
     } catch (err) {
       setError(errorMessage(err));
@@ -61,56 +62,56 @@ export default function RestoreBackup({ userId, onDone }: { userId: string; onDo
     }
   }
 
-  const exported = backup?.exportedAt ? new Date(backup.exportedAt).toLocaleString('da-DK', { dateStyle: 'long', timeStyle: 'short' }) : '';
+  const exported = backup?.exportedAt ? new Date(backup.exportedAt).toLocaleString(locale(), { dateStyle: 'long', timeStyle: 'short' }) : '';
 
   return (
     <>
       <div>
         <button className="btn" onClick={() => input.current?.click()} disabled={reading}>
-          <ArchiveRestore size={16} aria-hidden="true" /> {reading ? 'Læser backup…' : 'Gendan fra backup'}
+          <ArchiveRestore size={16} aria-hidden="true" /> {reading ? t("Læser backup…") : t("Gendan fra backup")}
         </button>
         <input
           ref={input}
           type="file"
           accept=".zip,application/zip"
           hidden
-          aria-label="Vælg backup-fil"
+          aria-label={t("Vælg backup-fil")}
           onChange={(e) => choose(e.target.files?.[0])}
         />
       </div>
 
       {backup && plan && (
-        <Modal title="Gendan fra backup" onClose={close}>
+        <Modal title={t("Gendan fra backup")} onClose={close}>
           <div className="form">
             {!result ? (
               <>
                 <p>
-                  Backup fra <strong>{exported}</strong> med {plural(backup.places.length, 'sted', 'steder')},{' '}
-                  {plural(backup.trips.length, 'rejse', 'rejser')} og {plural(backup.photoCount, 'billede', 'billeder')}.
+                  {t("Backup fra")} <strong>{exported}</strong> {t("med")} {plural(backup.places.length, 'sted', 'steder')},{' '}
+                  {plural(backup.trips.length, 'rejse', 'rejser')} {t("og")} {plural(backup.photoCount, 'billede', 'billeder')}.
                 </p>
                 <ul className="restore-summary">
                   <li>
-                    <strong>{plan.toCreate.length}</strong> {plan.toCreate.length === 1 ? 'sted' : 'steder'} gendannes
-                    {plan.photos > 0 && ` med ${plural(Math.min(plan.photos, backup.filesIncluded), 'billede', 'billeder')}`}
+                    <strong>{plan.toCreate.length}</strong> {plan.toCreate.length === 1 ? t("sted") : t("steder")} {t("gendannes")}
+                    {plan.photos > 0 && t(" med {0}", { 0: plural(Math.min(plan.photos, backup.filesIncluded), 'billede', 'billeder') })}
                   </li>
                   {plan.newTrips.length > 0 && (
                     <li>
-                      <strong>{plan.newTrips.length}</strong> {plan.newTrips.length === 1 ? 'rejse' : 'rejser'} oprettes
+                      <strong>{plan.newTrips.length}</strong> {plan.newTrips.length === 1 ? t("rejse") : t("rejser")} {t("oprettes")}
                     </li>
                   )}
                   {plan.duplicates.length > 0 && (
                     <li className="muted">
-                      {plural(plan.duplicates.length, 'sted', 'steder')} findes allerede og springes over
+                      {plural(plan.duplicates.length, 'sted', 'steder')} {t("findes allerede og springes over")}
                     </li>
                   )}
                   {backup.filesIncluded === 0 && backup.photoCount > 0 && (
-                    <li className="muted">Backuppen er "kun data" – billederne er ikke med</li>
+                    <li className="muted">{t("Backuppen er \"kun data\" – billederne er ikke med")}</li>
                   )}
                 </ul>
                 {backup.profile && (
                   <label className="checkbox">
                     <input type="checkbox" checked={withProfile} onChange={(e) => setWithProfile(e.target.checked)} />
-                    <span>Gendan også navn, hjemland og indstillinger fra backuppen</span>
+                    <span>{t("Gendan også navn, hjemland og indstillinger fra backuppen")}</span>
                   </label>
                 )}
                 {progress && (
@@ -119,29 +120,29 @@ export default function RestoreBackup({ userId, onDone }: { userId: string; onDo
                     <div className="progress progress--world">
                       <div className="progress__bar" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} />
                     </div>
-                    <span className="muted small">Luk ikke siden, før gendannelsen er færdig.</span>
+                    <span className="muted small">{t("Luk ikke siden, før gendannelsen er færdig.")}</span>
                   </div>
                 )}
                 {error && <p className="alert alert--error">{error}</p>}
                 <div className="form__actions">
                   <button className="btn" onClick={close} disabled={!!progress}>
-                    Annuller
+                    {t("Annuller")}
                   </button>
                   <button className="btn btn--primary" onClick={run} disabled={!!progress || plan.toCreate.length === 0 && !withProfile}>
-                    {progress ? 'Gendanner…' : plan.toCreate.length ? `Gendan ${plural(plan.toCreate.length, 'sted', 'steder')}` : 'Gendan'}
+                    {progress ? t("Gendanner…") : plan.toCreate.length ? t("Gendan {0}", { 0: plural(plan.toCreate.length, 'sted', 'steder') }) : t("Gendan")}
                   </button>
                 </div>
               </>
             ) : (
               <>
                 <p>
-                  🎉 Færdig! {plural(result.places, 'sted', 'steder')}, {plural(result.trips, 'rejse', 'rejser')} og{' '}
-                  {plural(result.photos, 'billede', 'billeder')} er gendannet
-                  {result.skipped > 0 && `, og ${plural(result.skipped, 'sted', 'steder')} fandtes allerede`}.
+                  {t("🎉 Færdig!")} {plural(result.places, 'sted', 'steder')}, {plural(result.trips, 'rejse', 'rejser')} {t("og")}{' '}
+                  {plural(result.photos, 'billede', 'billeder')} {t("er gendannet")}
+                  {result.skipped > 0 && t(", og {0} fandtes allerede", { 0: plural(result.skipped, 'sted', 'steder') })}.
                 </p>
                 {result.failed.length > 0 && (
                   <div className="alert alert--error">
-                    Noget kunne ikke gendannes:
+                    {t("Noget kunne ikke gendannes:")}
                     <ul>
                       {result.failed.slice(0, 10).map((f, i) => (
                         <li key={i}>{f}</li>
@@ -151,7 +152,7 @@ export default function RestoreBackup({ userId, onDone }: { userId: string; onDo
                 )}
                 <div className="form__actions">
                   <button className="btn btn--primary" onClick={close}>
-                    Færdig
+                    {t("Færdig")}
                   </button>
                 </div>
               </>

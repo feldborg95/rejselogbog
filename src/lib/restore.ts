@@ -6,6 +6,7 @@ import { createPlace, createTrip, savePhotoOrder, setCoverPhoto, updatePhotoCapt
 import { saveProfile, saveSettings } from './account';
 import type { PhotoMeta } from './exif';
 import type { Place, PlaceInput, Profile, Trip, UserSettings } from './types';
+import { t } from '../i18n';
 
 export interface BackupPhoto {
   id: string;
@@ -48,10 +49,10 @@ export async function parseBackup(file: Blob): Promise<Backup> {
   try {
     files = await unzipFiles(new Uint8Array(await file.arrayBuffer()));
   } catch {
-    throw new Error('Filen kunne ikke åbnes. Vælg den ZIP-fil, du har hentet under "Dine data".');
+    throw new Error(t("Filen kunne ikke åbnes. Vælg den ZIP-fil, du har hentet under \"Dine data\"."));
   }
   const raw = files['data.json'];
-  if (!raw) throw new Error('Det ligner ikke en backup fra Rejselogbog (data.json mangler).');
+  if (!raw) throw new Error(t("Det ligner ikke en backup fra Rejselogbog (data.json mangler)."));
   let json: {
     app?: string;
     format?: number;
@@ -63,10 +64,10 @@ export async function parseBackup(file: Blob): Promise<Backup> {
   try {
     json = JSON.parse(strFromU8(raw));
   } catch {
-    throw new Error('Backupens data.json er beskadiget.');
+    throw new Error(t("Backupens data.json er beskadiget."));
   }
   if (json.app !== 'Rejselogbog' || json.format !== 1) {
-    throw new Error('Det ligner ikke en backup fra Rejselogbog – eller den er fra en nyere version af appen.');
+    throw new Error(t("Det ligner ikke en backup fra Rejselogbog – eller den er fra en nyere version af appen."));
   }
 
   const images = new Map<string, Uint8Array>();
@@ -159,19 +160,19 @@ export async function restoreBackup(
 
   // Rejser: genbrug eksisterende med samme navn, opret resten
   const tripIds = new Map(plan.existingTrips);
-  for (const t of backup.trips) {
-    const fresh = plan.newTrips.find((n) => n.name === t.name);
-    if (!fresh || tripIds.has(t.id)) continue;
+  for (const trip of backup.trips) {
+    const fresh = plan.newTrips.find((n) => n.name === trip.name);
+    if (!fresh || tripIds.has(trip.id)) continue;
     try {
-      tripIds.set(t.id, (await createTrip(t.name, t.description)).id);
+      tripIds.set(trip.id, (await createTrip(trip.name, trip.description)).id);
       result.trips++;
     } catch (err) {
-      result.failed.push(`Rejsen "${t.name}": ${(err as Error).message}`);
+      result.failed.push(t('Rejsen "{0}": {1}', { 0: trip.name, 1: (err as Error).message }));
     }
   }
 
   for (const p of plan.toCreate) {
-    step(`Gendanner ${p.name}…`);
+    step(t('Gendanner {0}…', { 0: p.name }));
     const input: PlaceInput = {
       name: p.name,
       country: p.country,
@@ -213,11 +214,11 @@ export async function restoreBackup(
           restored.push({ id: uploaded.id, sort_order: null });
           result.photos++;
         } catch (err) {
-          result.failed.push(`Billede fra ${p.name}: ${(err as Error).message}`);
+          result.failed.push(t('Billede fra {0}: {1}', { 0: p.name, 1: (err as Error).message }));
         }
       }
       done++;
-      step(`Gendanner billeder fra ${p.name}…`);
+      step(t('Gendanner billeder fra {0}…', { 0: p.name }));
     }
     // Backuppen har billederne i den rækkefølge, de blev vist i
     if (restored.length > 1) await savePhotoOrder(restored).catch(() => undefined);
@@ -231,9 +232,9 @@ export async function restoreBackup(
       });
       if (backup.profile.settings) await saveSettings(userId, backup.profile.settings);
     } catch (err) {
-      result.failed.push(`Profil: ${(err as Error).message}`);
+      result.failed.push(t('Profil: {0}', { 0: (err as Error).message }));
     }
   }
-  onProgress(total, total, 'Færdig');
+  onProgress(total, total, t('Færdig'));
   return result;
 }

@@ -19,6 +19,7 @@ const YearPage = lazy(() => import('./pages/YearPage'));
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import { useApplyTheme } from './lib/prefs';
+import { t } from './i18n';
 
 function Routing() {
   const { session, loading, recovering } = useAuth();
@@ -64,7 +65,7 @@ function Routing() {
 
 function Splash() {
   return (
-    <div className="splash" role="status" aria-label="Indlæser">
+    <div className="splash" role="status" aria-label={t("Indlæser")}>
       <img src="/favicon.svg" alt="" width={56} height={56} />
     </div>
   );
@@ -74,13 +75,13 @@ function Splash() {
 function SetupNotice() {
   return (
     <div className="page page--narrow">
-      <h1>Næsten klar 🛠️</h1>
+      <h1>{t("Næsten klar 🛠️")}</h1>
       <p>
-        Appen mangler forbindelse til Supabase. Sæt miljøvariablerne <code>VITE_SUPABASE_URL</code> og{' '}
-        <code>VITE_SUPABASE_ANON_KEY</code> – lokalt i en <code>.env</code>-fil, eller på Vercel under{' '}
-        <em>Settings → Environment Variables</em> (og redeploy bagefter).
+        {t("Appen mangler forbindelse til Supabase. Sæt miljøvariablerne")} <code>VITE_SUPABASE_URL</code> {t("og")}{' '}
+        <code>VITE_SUPABASE_ANON_KEY</code> {t("– lokalt i en")} <code>.env</code>{t("-fil, eller på Vercel under")}{' '}
+        <em>{t("Settings → Environment Variables")}</em> {t("(og redeploy bagefter).")}
       </p>
-      <p>Se README.md for hele vejledningen.</p>
+      <p>{t("Se README.md for hele vejledningen.")}</p>
     </div>
   );
 }

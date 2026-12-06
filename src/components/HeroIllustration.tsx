@@ -1,7 +1,8 @@
+import { t } from '../i18n';
 // Dekorativ illustration til forsiden: en klode med en rejserute, pins og to "fotos".
 export default function HeroIllustration() {
   return (
-    <svg className="hero-art" viewBox="0 0 520 440" role="img" aria-label="Illustration: en klode med en rejserute, pins og feriebilleder">
+    <svg className="hero-art" viewBox="0 0 520 440" role="img" aria-label={t("Illustration: en klode med en rejserute, pins og feriebilleder")}>
       <defs>
         <radialGradient id="globe" cx="38%" cy="32%" r="75%">
           <stop offset="0" stopColor="#5eead4" />
@@ -87,10 +88,10 @@ export default function HeroIllustration() {
           23
         </text>
         <text x="58" y="30" fontSize="12" fill="#5b6667" fontFamily="Inter Variable, system-ui, sans-serif">
-          lande
+          {t("lande")}
         </text>
         <text x="58" y="46" fontSize="12" fill="#5b6667" fontFamily="Inter Variable, system-ui, sans-serif">
-          11,8 % af verden
+          {t("11,8 % af verden")}
         </text>
       </g>
     </svg>

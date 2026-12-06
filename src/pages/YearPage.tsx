@@ -15,8 +15,10 @@ import { drawYearCard } from '../lib/yearCard';
 import { downloadBlob } from '../lib/myData';
 import { toast } from '../lib/toast';
 import type { PlaceSummary, Trip } from '../lib/types';
+import { locale, t } from '../i18n';
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+// Korte månedsnavne på det valgte sprog
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(locale(), { month: 'short' }).format(new Date(2024, i, 15)).replace('.', ''));
 
 export default function YearPage() {
   const params = useParams();
@@ -58,13 +60,13 @@ export default function YearPage() {
       const file = new File([blob], `mit-rejsear-${year}.png`, { type: 'image/png' });
       // På mobilen: brug telefonens del-menu, hvis den findes
       if (share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `Mit rejseår ${year}` });
+        await navigator.share({ files: [file], title: t("Mit rejseår {0}", { 0: year }) });
       } else {
         downloadBlob(blob, file.name);
-        toast('Billedet er gemt');
+        toast(t("Billedet er gemt"));
       }
     } catch (err) {
-      if ((err as Error)?.name !== 'AbortError') toast(`Billedet kunne ikke laves: ${errorMessage(err)}`, 'error');
+      if ((err as Error)?.name !== 'AbortError') toast(t("Billedet kunne ikke laves: {0}", { 0: errorMessage(err) }), 'error');
     } finally {
       setMaking(false);
     }
@@ -77,14 +79,14 @@ export default function YearPage() {
       <header className="year-hero">
         <div className="year-hero__inner">
           <span className="year-hero__kicker">
-            <Sparkles size={18} aria-hidden="true" /> {profile?.display_name ? `${profile.display_name}s rejseår` : 'Dit rejseår'}
+            <Sparkles size={18} aria-hidden="true" /> {profile?.display_name ? t("{0}s rejseår", { 0: profile.display_name }) : t("Dit rejseår")}
           </span>
           <div className="year-hero__title">
             <button
               className="year-hero__nav"
               disabled={!older}
               onClick={() => older && navigate(`/rejsear/${older}`)}
-              aria-label="Forrige år"
+              aria-label={t("Forrige år")}
             >
               <ChevronLeft size={28} />
             </button>
@@ -93,13 +95,13 @@ export default function YearPage() {
               className="year-hero__nav"
               disabled={!newer}
               onClick={() => newer && navigate(`/rejsear/${newer}`)}
-              aria-label="Næste år"
+              aria-label={t("Næste år")}
             >
               <ChevronRight size={28} />
             </button>
           </div>
           {years.length > 1 && (
-            <nav className="year-chips" aria-label="Vælg år">
+            <nav className="year-chips" aria-label={t("Vælg år")}>
               {years.map((y) => (
                 <Link key={y} to={`/rejsear/${y}`} className={y === year ? 'on' : ''}>
                   {y}
@@ -110,11 +112,11 @@ export default function YearPage() {
           {review.places.length > 0 && (
             <div className="year-hero__actions">
               <button className="btn btn--light" onClick={() => makeCard(false)} disabled={making}>
-                <Download size={16} aria-hidden="true" /> {making ? 'Laver billede…' : 'Gem som billede'}
+                <Download size={16} aria-hidden="true" /> {making ? t("Laver billede…") : t("Gem som billede")}
               </button>
               {canShare && (
                 <button className="btn btn--light" onClick={() => makeCard(true)} disabled={making}>
-                  <Share2 size={16} aria-hidden="true" /> Del
+                  <Share2 size={16} aria-hidden="true" /> {t("Del")}
                 </button>
               )}
             </div>
@@ -127,11 +129,11 @@ export default function YearPage() {
           <div className="card empty">
             <p className="empty__icon">🧳</p>
             <p>
-              <strong>Ingen rejser registreret i {year}</strong>
+              <strong>{t("Ingen rejser registreret i")} {year}</strong>
             </p>
             <p className="muted small">
-              Rejseåret bygges ud fra steder med datoer. <Link to="/">Tilføj et sted</Link> eller{' '}
-              <Link to="/importer">importér billeder</Link>.
+              {t("Rejseåret bygges ud fra steder med datoer.")} <Link to="/">{t("Tilføj et sted")}</Link> {t("eller")}{' '}
+              <Link to="/importer">{t("importér billeder")}</Link>.
             </p>
           </div>
         ) : (
@@ -139,11 +141,11 @@ export default function YearPage() {
             <div className="year-stats">
               {(
                 [
-                  [review.countries.length, review.countries.length === 1 ? 'land' : 'lande'],
-                  [review.places.length, review.places.length === 1 ? 'sted' : 'steder'],
-                  [Math.round(review.km).toLocaleString('da-DK'), 'km rejst'],
-                  [review.nights, review.nights === 1 ? 'nat ude' : 'nætter ude'],
-                  [review.photos, review.photos === 1 ? 'billede' : 'billeder'],
+                  [review.countries.length, t(review.countries.length === 1 ? 'land' : 'lande')],
+                  [review.places.length, t(review.places.length === 1 ? 'sted' : 'steder')],
+                  [Math.round(review.km).toLocaleString(locale()), t('km rejst')],
+                  [review.nights, t(review.nights === 1 ? 'nat ude' : 'nætter ude')],
+                  [review.photos, t(review.photos === 1 ? 'billede' : 'billeder')],
                 ] as [string | number, string][]
               ).map(([v, l]) => (
                 <div key={l} className="year-stat">
@@ -154,7 +156,7 @@ export default function YearPage() {
             </div>
 
             <section className="card year-section">
-              <h2>{review.newCountries.length ? 'Nye lande i år' : 'Lande i år'}</h2>
+              <h2>{review.newCountries.length ? t("Nye lande i år") : t("Lande i år")}</h2>
               <div className="year-flags">
                 {(review.newCountries.length ? review.newCountries : review.countries).map((c) => (
                   <span key={c} className="year-flag" title={countryName(c)}>
@@ -165,7 +167,7 @@ export default function YearPage() {
               </div>
               {review.newCountries.length > 0 && review.countries.length > review.newCountries.length && (
                 <p className="muted small">
-                  Plus gensyn med{' '}
+                  {t("Plus gensyn med")}{' '}
                   {review.countries
                     .filter((c) => !review.newCountries.includes(c))
                     .map((c) => `${flagEmoji(c)} ${countryName(c)}`)
@@ -175,7 +177,7 @@ export default function YearPage() {
               )}
               {review.continents.length > 0 && (
                 <p className="muted small">
-                  {plural(review.continents.length, 'verdensdel', 'verdensdele')}: {review.continents.join(', ')}
+                  {plural(review.continents.length, 'verdensdel', 'verdensdele')}: {review.continents.map((c) => t(c)).join(', ')}
                 </p>
               )}
             </section>
@@ -185,7 +187,7 @@ export default function YearPage() {
             </div>
 
             <section className="card year-section">
-              <h2>Måned for måned</h2>
+              <h2>{t("Måned for måned")}</h2>
               <div className="year-months">
                 {review.months.map((n, i) => (
                   <div key={i} className="year-month" title={`${MONTHS[i]}: ${plural(n, 'sted', 'steder')}`}>
@@ -202,7 +204,7 @@ export default function YearPage() {
               {review.favourite && (
                 <Link to={`/sted/${review.favourite.id}`} className="card stat-card year-favourite">
                   {review.favourite.cover_url && <img crossOrigin="anonymous" src={review.favourite.cover_url} alt="" />}
-                  <span className="stat-card__label">Årets højdepunkt</span>
+                  <span className="stat-card__label">{t("Årets højdepunkt")}</span>
                   <strong>
                     {flagEmoji(review.favourite.country_code)} {review.favourite.name}
                   </strong>
@@ -211,14 +213,14 @@ export default function YearPage() {
               )}
               {review.longest && (
                 <Link to={review.longest.link} className="card stat-card">
-                  <span className="stat-card__label">Længste tur</span>
+                  <span className="stat-card__label">{t("Længste tur")}</span>
                   <strong>{review.longest.name}</strong>
                   <span className="muted small">{plural(review.longest.days, 'dag', 'dage')}</span>
                 </Link>
               )}
               {review.topCountry && (
                 <div className="card stat-card">
-                  <span className="stat-card__label">Mest besøgte land</span>
+                  <span className="stat-card__label">{t("Mest besøgte land")}</span>
                   <strong>
                     {flagEmoji(review.topCountry.code)} {countryName(review.topCountry.code)}
                   </strong>
@@ -229,7 +231,7 @@ export default function YearPage() {
 
             {review.trips.length > 0 && (
               <section className="card year-section">
-                <h2>Årets rejser</h2>
+                <h2>{t("Årets rejser")}</h2>
                 <ul className="rank">
                   {review.trips.map((t) => (
                     <li key={t.id}>
@@ -246,7 +248,7 @@ export default function YearPage() {
             )}
 
             <section className="card year-section">
-              <h2>Alle steder i {year}</h2>
+              <h2>{t("Alle steder i")} {year}</h2>
               <div className="year-places">
                 {review.places.map((p) => (
                   <Link key={p.id} to={`/sted/${p.id}`} className="year-place">
@@ -262,7 +264,7 @@ export default function YearPage() {
 
             {review.topTags.length > 0 && (
               <section className="card year-section">
-                <h2>Din rejsestil i {year}</h2>
+                <h2>{t("Din rejsestil i")} {year}</h2>
                 <div className="chips">
                   {review.topTags.map(([t, n]) => (
                     <span key={t} className="chip chip--static">

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // Gør billeder klar til upload: konverterer HEIC (iPhone), retter rotation og
 // skalerer ned, så et 12 MB mobilbillede typisk bliver ~500 KB.
 // Standard: 2048 px (~0,5 MB). Høj: 3072 px (~1,2 MB) – flottere, men fylder mere.
@@ -32,14 +33,14 @@ async function render(bitmap: ImageBitmap, maxSide: number, quality: number) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Din browser kan ikke behandle billeder');
+  if (!ctx) throw new Error(t("Din browser kan ikke behandle billeder"));
   ctx.fillStyle = '#fff'; // gennemsigtige PNG'er får hvid baggrund i JPEG
   ctx.fillRect(0, 0, width, height);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, width, height);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
-  if (!blob) throw new Error('Billedet kunne ikke komprimeres');
+  if (!blob) throw new Error(t("Billedet kunne ikke komprimeres"));
   return { blob, width, height };
 }
 
@@ -49,7 +50,7 @@ export async function prepareImage(file: File, size: keyof typeof SIZES = 'stand
   try {
     bitmap = await decode(file);
   } catch {
-    if (!isHeic(file)) throw new Error('Filen kunne ikke læses som et billede');
+    if (!isHeic(file)) throw new Error(t("Filen kunne ikke læses som et billede"));
     // Kun Safari kan selv læse HEIC – andre browsere får en konverter (hentes kun ved behov)
     const { default: heic2any } = await import('heic2any');
     const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality });

@@ -1,5 +1,7 @@
 // Stedsøgning via OpenStreetMap Nominatim (gratis, ingen API-nøgle).
 // Brugsvilkår: max ~1 kald/sekund, så kald debounces i UI'et.
+import { lang, t } from '../i18n';
+
 const BASE = 'https://nominatim.openstreetmap.org';
 
 export interface GeoResult {
@@ -42,9 +44,9 @@ function toResult(item: NominatimItem): GeoResult {
 }
 
 async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
-  const qs = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', 'accept-language': 'da,en', ...params });
+  const qs = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', 'accept-language': lang === 'en' ? 'en' : 'da,en', ...params });
   const res = await fetch(`${BASE}${path}?${qs}`, { signal, headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(res.status === 429 ? 'For mange søgninger – vent et øjeblik' : 'Søgning fejlede');
+  if (!res.ok) throw new Error(res.status === 429 ? t("For mange søgninger – vent et øjeblik") : t("Søgning fejlede"));
   return res.json() as Promise<T>;
 }
 

@@ -9,6 +9,8 @@
 //  3. Ny eksport fra iPhone (2024+): [{ startTime, endTime, visit: { topCandidate: { placeLocation: "geo:55.67,12.56" } } }]
 import { isoDay } from './exif';
 import { distanceKm } from './travel';
+import { locale } from '../i18n';
+import { t } from '../i18n';
 
 export interface Visit {
   lat: number;
@@ -225,8 +227,14 @@ export function analyzeTimeline(all: Visit[], awayKm = 60): TimelineAnalysis {
 /** Rejsens navn ud fra landene og måneden, fx "Italien og Frankrig, juli 2024" */
 export function tripName(countries: (string | null)[], from: string): string {
   const unique = [...new Set(countries.filter((c): c is string => Boolean(c)))];
-  const month = new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeric' }).format(new Date(`${from}T12:00:00`));
+  const month = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(new Date(`${from}T12:00:00`));
   const where =
-    unique.length === 0 ? 'Rejse' : unique.length === 1 ? unique[0] : unique.length === 2 ? `${unique[0]} og ${unique[1]}` : `${unique[0]}, ${unique[1]} m.fl.`;
+    unique.length === 0
+      ? t('Rejse')
+      : unique.length === 1
+        ? unique[0]
+        : unique.length === 2
+          ? t('{0} og {1}', { 0: unique[0], 1: unique[1] })
+          : t('{0}, {1} m.fl.', { 0: unique[0], 1: unique[1] });
   return `${where}, ${month}`;
 }

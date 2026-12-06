@@ -33,6 +33,7 @@ async function fakeGeocoding(p: Page) {
 }
 
 async function signUp(p: Page, name: string, email: string) {
+  await p.addLocatorHandler(p.getByRole('button', { name: /^(Fedt!|Great!)$/ }), (btn) => btn.click());
   await p.goto('/');
   await p.getByRole('tab', { name: 'Opret profil' }).click();
   await p.getByLabel('Dit navn').fill(name);

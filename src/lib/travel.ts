@@ -1,4 +1,6 @@
 import type { Place } from './types';
+import { locale } from '../i18n';
+import { t } from '../i18n';
 
 // ─── Mærker ──────────────────────────────────────────────────────────────
 export const PRESET_TAGS: { tag: string; emoji: string }[] = [
@@ -19,7 +21,9 @@ export const PRESET_TAGS: { tag: string; emoji: string }[] = [
 const TAG_EMOJI = new Map(PRESET_TAGS.map((t) => [t.tag.toLowerCase(), t.emoji]));
 
 export function tagLabel(tag: string): string {
-  return `${TAG_EMOJI.get(tag.toLowerCase()) ?? '🏷️'} ${tag}`;
+  const emoji = TAG_EMOJI.get(tag.toLowerCase());
+  // Faste mærker oversættes; egne mærker vises, som brugeren skrev dem
+  return emoji ? `${emoji} ${t(PRESET_TAGS.find((p) => p.tag.toLowerCase() === tag.toLowerCase())!.tag)}` : `🏷️ ${tag}`;
 }
 
 // ─── Geografi ────────────────────────────────────────────────────────────
@@ -53,7 +57,7 @@ export function routeKm(places: LatLng[]): number {
 }
 
 export function formatKm(km: number): string {
-  return `${Math.round(km).toLocaleString('da-DK')} km`;
+  return `${Math.round(km).toLocaleString(locale())} km`;
 }
 
 // ─── Datoer ──────────────────────────────────────────────────────────────

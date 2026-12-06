@@ -1,5 +1,7 @@
-const dateFmt = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
-const monthFmt = new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeric' });
+import { lang, locale, t } from '../i18n';
+
+const dateFmt = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const monthFmt = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' });
 
 function parse(d: string) {
   const [y, m, day] = d.split('-').map(Number);
@@ -13,7 +15,8 @@ export function formatPeriod(from: string | null, to: string | null): string {
     const a = parse(from);
     const b = parse(to);
     if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
-      return `${a.getDate()}.–${dateFmt.format(b)}`;
+      // "3.–12. jun. 2024" på dansk, "3–12 Jun 2024" på engelsk
+      return `${a.getDate()}${lang === 'da' ? '.' : ''}–${dateFmt.format(b)}`;
     }
     return `${dateFmt.format(a)} – ${dateFmt.format(b)}`;
   }
@@ -29,6 +32,7 @@ export function nights(from: string | null, to: string | null): number | null {
   return Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000);
 }
 
+/** "1 sted" / "3 steder" – ordene oversættes (fx "3 places" på engelsk) */
 export function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`;
+  return `${n.toLocaleString(locale())} ${t(n === 1 ? one : many)}`;
 }

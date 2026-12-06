@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PRESET_TAGS, tagLabel } from '../lib/travel';
+import { t } from '../i18n';
 
 interface Props {
   value: string[];
@@ -31,7 +32,7 @@ export default function TagPicker({ value, onChange }: Props) {
       </div>
       <div className="tag-picker__custom">
         <input
-          placeholder="Eget mærke…"
+          placeholder={t("Eget mærke…")}
           value={custom}
           maxLength={30}
           onChange={(e) => setCustom(e.target.value)}
@@ -43,7 +44,7 @@ export default function TagPicker({ value, onChange }: Props) {
           }}
         />
         <button type="button" className="btn" onClick={addCustom} disabled={!custom.trim()}>
-          Tilføj
+          {t("Tilføj")}
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@ import type { PhotoMeta } from './exif';
 import { dayRange } from './exif';
 import { distanceKm } from './travel';
 import type { PlaceSummary } from './types';
+import { locale } from '../i18n';
 
 export interface ImportPhoto extends PhotoMeta {
   id: string;
@@ -97,7 +98,7 @@ export function placesByDistance(group: PhotoGroup, places: PlaceSummary[]): { p
     km: group.lat !== null && group.lng !== null ? distanceKm(place, { lat: group.lat, lng: group.lng }) : null,
   }));
   return list.sort((a, b) =>
-    a.km !== null && b.km !== null ? a.km - b.km : a.place.name.localeCompare(b.place.name, 'da'),
+    a.km !== null && b.km !== null ? a.km - b.km : a.place.name.localeCompare(b.place.name, locale()),
   );
 }
 

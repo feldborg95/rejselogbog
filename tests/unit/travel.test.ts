@@ -69,7 +69,7 @@ describe('onThisDay', () => {
 describe('tagLabel', () => {
   it('giver kendte mærker deres emoji og ukendte et standardikon', () => {
     expect(tagLabel('Strand')).toBe('🏖️ Strand');
-    expect(tagLabel('strand')).toBe('🏖️ strand');
+    expect(tagLabel('strand')).toBe('🏖️ Strand'); // faste mærker vises med deres rigtige navn
     expect(tagLabel('Kaffebarer')).toBe('🏷️ Kaffebarer');
   });
 });

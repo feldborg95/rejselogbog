@@ -13,6 +13,7 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { chronological, distanceKm, formatKm, routeKm, span } from '../lib/travel';
 import type { PlaceSummary, Trip } from '../lib/types';
+import { locale, t } from '../i18n';
 
 export default function TripPage() {
   const { id = '' } = useParams();
@@ -35,7 +36,7 @@ export default function TripPage() {
 
   const stops = useMemo(() => chronological(places.filter((p) => p.trip_id === id)), [places, id]);
   const others = useMemo(
-    () => places.filter((p) => p.trip_id !== id).sort((a, b) => a.name.localeCompare(b.name, 'da')),
+    () => places.filter((p) => p.trip_id !== id).sort((a, b) => a.name.localeCompare(b.name, locale())),
     [places, id],
   );
   const tripRefs = useMemo(() => (trip ? [{ id: trip.id, name: trip.name }] : []), [trip]);
@@ -69,10 +70,10 @@ export default function TripPage() {
   }
 
   async function remove() {
-    if (!confirm(`Slet rejsen "${trip?.name}"? Stederne og billederne bliver liggende.`)) return;
+    if (!confirm(t("Slet rejsen \"{0}\"? Stederne og billederne bliver liggende.", { 0: trip?.name }))) return;
     try {
       await deleteTrip(id);
-      toast('Rejsen er slettet – stederne er bevaret');
+      toast(t("Rejsen er slettet – stederne er bevaret"));
       navigate('/rejser', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -83,9 +84,9 @@ export default function TripPage() {
     return (
       <div className="page">
         <Link to="/rejser" className="back">
-          <ArrowLeft size={16} aria-hidden="true" /> Alle rejser
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Alle rejser")}
         </Link>
-        <p className="alert alert--error">Rejsen kunne ikke hentes: {error}</p>
+        <p className="alert alert--error">{t("Rejsen kunne ikke hentes:")} {error}</p>
       </div>
     );
   }
@@ -94,7 +95,7 @@ export default function TripPage() {
   return (
     <div className="page">
       <Link to="/rejser" className="back">
-        <ArrowLeft size={16} aria-hidden="true" /> Alle rejser
+        <ArrowLeft size={16} aria-hidden="true" /> {t("Alle rejser")}
       </Link>
 
       <header className="place-header">
@@ -116,10 +117,10 @@ export default function TripPage() {
         </div>
         <div className="place-header__actions">
           <button className="btn" onClick={() => setEditing(true)}>
-            <Pencil size={16} aria-hidden="true" /> Redigér
+            <Pencil size={16} aria-hidden="true" /> {t("Redigér")}
           </button>
           <button className="btn btn--danger" onClick={remove}>
-            <Trash2 size={16} aria-hidden="true" /> Slet
+            <Trash2 size={16} aria-hidden="true" /> {t("Slet")}
           </button>
         </div>
       </header>
@@ -134,15 +135,15 @@ export default function TripPage() {
         </div>
 
         <aside className="place-layout__side">
-          <h2 className="section-title">Ruten</h2>
-          {stops.length === 0 && <p className="muted small">Rejsen har ingen steder endnu. Tilføj nogle herunder.</p>}
+          <h2 className="section-title">{t("Ruten")}</h2>
+          {stops.length === 0 && <p className="muted small">{t("Rejsen har ingen steder endnu. Tilføj nogle herunder.")}</p>}
           <ol className="route">
             {stops.map((p, i) => (
               <li key={p.id}>
                 {i > 0 && <span className="route__leg muted small">↓ {formatKm(distanceKm(stops[i - 1], p))}</span>}
                 <div className="route__stop">
                   <PlaceCard place={p} prefix={String(i + 1)} />
-                  <button className="icon-btn" title="Fjern fra rejsen" aria-label={`Fjern ${p.name} fra rejsen`} onClick={() => removePlace(p.id)}>
+                  <button className="icon-btn" title={t("Fjern fra rejsen")} aria-label={t("Fjern {0} fra rejsen", { 0: p.name })} onClick={() => removePlace(p.id)}>
                     <X size={18} />
                   </button>
                 </div>
@@ -152,31 +153,31 @@ export default function TripPage() {
 
           {others.length > 0 && (
             <label className="form add-stop">
-              <span className="form__label">Tilføj et af dine steder</span>
+              <span className="form__label">{t("Tilføj et af dine steder")}</span>
               <select value={adding} disabled={!!adding} onChange={(e) => e.target.value && addPlace(e.target.value)}>
-                <option value="">Vælg sted…</option>
+                <option value="">{t("Vælg sted…")}</option>
                 {others.map((p) => (
                   <option key={p.id} value={p.id}>
                     {flagEmoji(p.country_code)} {p.name}
                     {p.visited_from ? ` (${formatPeriod(p.visited_from, p.visited_to)})` : ''}
-                    {p.status === 'wishlist' ? ' – ønske' : ''}
+                    {p.status === 'wishlist' ? t(" – ønske") : ''}
                   </option>
                 ))}
               </select>
             </label>
           )}
-          <p className="muted small">Rækkefølgen bestemmes af datoerne på stederne.</p>
+          <p className="muted small">{t("Rækkefølgen bestemmes af datoerne på stederne.")}</p>
         </aside>
       </div>
 
       {editing && (
-        <Modal title="Redigér rejse" onClose={closeEdit}>
+        <Modal title={t("Redigér rejse")} onClose={closeEdit}>
           <NewTripForm
             initial={trip}
             onCancel={closeEdit}
             onSubmit={async (values) => {
               setTrip(await updateTrip(id, values));
-              toast('Rejsen er gemt');
+              toast(t("Rejsen er gemt"));
               setEditing(false);
             }}
           />

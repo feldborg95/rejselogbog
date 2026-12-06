@@ -17,6 +17,7 @@ import { useUser } from '../lib/auth';
 import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, nights, plural } from '../lib/format';
 import type { PhotoWithUrl, Place, PlaceInput, Trip } from '../lib/types';
+import { t } from '../i18n';
 
 function toInput(p: Place): PlaceInput {
   const { name, country, country_code, lat, lng, visited_from, visited_to, notes, trip_id, status, rating, tags } = p;
@@ -103,7 +104,7 @@ export default function PlacePage() {
     if (!dateSuggestion) return;
     try {
       setPlace(await patchPlace(id, { visited_from: dateSuggestion.from, visited_to: dateSuggestion.to }));
-      toast('Datoerne er opdateret');
+      toast(t("Datoerne er opdateret"));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -114,19 +115,19 @@ export default function PlacePage() {
   async function save(values: PlaceInput) {
     const updated = await updatePlace(id, values);
     setPlace(updated);
-    toast(place?.status === 'wishlist' && updated.status === 'visited' ? 'Flyttet til dine besøgte steder 🎉' : 'Stedet er gemt');
+    toast(place?.status === 'wishlist' && updated.status === 'visited' ? t("Flyttet til dine besøgte steder 🎉") : t("Stedet er gemt"));
     setEditInitial(null);
   }
 
   async function remove() {
     const msg = photos.length
-      ? `Slet "${place?.name}" og ${plural(photos.length, 'billede', 'billeder')}? Det kan ikke fortrydes.`
-      : `Slet "${place?.name}"?`;
+      ? t('Slet "{0}" og {1}? Det kan ikke fortrydes.', { 0: place?.name, 1: plural(photos.length, 'billede', 'billeder') })
+      : t('Slet "{0}"?', { 0: place?.name });
     if (!confirm(msg)) return;
     setDeleting(true);
     try {
       await deletePlace(id);
-      toast('Stedet er slettet');
+      toast(t("Stedet er slettet"));
       navigate('/', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -138,9 +139,9 @@ export default function PlacePage() {
     return (
       <div className="page">
         <Link to="/" className="back">
-          <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Tilbage til kortet")}
         </Link>
-        <p className="alert alert--error">Stedet kunne ikke hentes: {error}</p>
+        <p className="alert alert--error">{t("Stedet kunne ikke hentes:")} {error}</p>
       </div>
     );
   }
@@ -154,7 +155,7 @@ export default function PlacePage() {
   return (
     <div className="page">
       <Link to="/" className="back">
-        <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
+        <ArrowLeft size={16} aria-hidden="true" /> {t("Tilbage til kortet")}
       </Link>
 
       <header className="place-header">
@@ -163,10 +164,10 @@ export default function PlacePage() {
             <span className="place-header__flag">{flagEmoji(place.country_code)}</span> {place.name}
           </h1>
           <p className="muted">
-            {[place.country, period, n ? plural(n, 'nat', 'nætter') : ''].filter(Boolean).join(' · ') || 'Ingen dato'}
+            {[place.country, period, n ? plural(n, 'nat', 'nætter') : ''].filter(Boolean).join(' · ') || t("Ingen dato")}
           </p>
           <div className="place-header__meta">
-            {wish && <span className="tag tag--wish">⭐ Ønskeliste</span>}
+            {wish && <span className="tag tag--wish">{t("⭐ Ønskeliste")}</span>}
             <StarRating value={place.rating} />
             {trip && (
               <Link to={`/rejser/${trip.id}`} className="tag tag--trip">
@@ -182,10 +183,10 @@ export default function PlacePage() {
         </div>
         <div className="place-header__actions">
           <button className="btn" onClick={edit}>
-            <Pencil size={16} aria-hidden="true" /> Redigér
+            <Pencil size={16} aria-hidden="true" /> {t("Redigér")}
           </button>
           <button className="btn btn--danger" onClick={remove} disabled={deleting}>
-            <Trash2 size={16} aria-hidden="true" /> {deleting ? 'Sletter…' : 'Slet'}
+            <Trash2 size={16} aria-hidden="true" /> {deleting ? t("Sletter…") : t("Slet")}
           </button>
         </div>
       </header>
@@ -193,18 +194,18 @@ export default function PlacePage() {
       {justCreated && photos.length === 0 && (
         <p className="alert alert--success">
           {wish
-            ? '⭐ Stedet er føjet til din ønskeliste. God fornøjelse med drømmeriet!'
-            : '📍 Stedet er gemt! Tilføj nu nogle billeder fra turen.'}
+            ? t("⭐ Stedet er føjet til din ønskeliste. God fornøjelse med drømmeriet!")
+            : t("📍 Stedet er gemt! Tilføj nu nogle billeder fra turen.")}
         </p>
       )}
       {wish && (
         <div className="wish-banner">
           <span>
-            <strong>Har du været her nu?</strong>
-            <span className="muted small block">Flyt stedet fra ønskelisten over til dine besøgte steder.</span>
+            <strong>{t("Har du været her nu?")}</strong>
+            <span className="muted small block">{t("Flyt stedet fra ønskelisten over til dine besøgte steder.")}</span>
           </span>
           <button className="btn btn--primary" onClick={markVisited}>
-            <MapPin size={16} aria-hidden="true" /> Jeg har været her!
+            <MapPin size={16} aria-hidden="true" /> {t("Jeg har været her!")}
           </button>
         </div>
       )}
@@ -213,26 +214,25 @@ export default function PlacePage() {
       {!wish && dateSuggestion && !dismissDates && (
         <div className="suggest-banner">
           <span>
-            📅 Dine billeder er taget <strong>{formatPeriod(photoRange.from, photoRange.to)}</strong>.{' '}
+            {t("📅 Dine billeder er taget")} <strong>{formatPeriod(photoRange.from, photoRange.to)}</strong>.{' '}
             {dateSuggestion.extend
-              ? `Vil du udvide stedets datoer til ${formatPeriod(dateSuggestion.from, dateSuggestion.to)}?`
-              : 'Vil du bruge det som datoer for besøget?'}
+              ? t("Vil du udvide stedets datoer til {0}?", { 0: formatPeriod(dateSuggestion.from, dateSuggestion.to) })
+              : t("Vil du bruge det som datoer for besøget?")}
           </span>
           <span className="suggest-banner__actions">
             <button className="btn btn--primary" onClick={applyDates}>
-              Brug datoerne
+              {t("Brug datoerne")}
             </button>
             <button className="btn" onClick={() => setDismissDates(true)}>
-              Nej tak
+              {t("Nej tak")}
             </button>
           </span>
         </div>
       )}
       {farAway > 0 && (
         <p className="alert alert--info">
-          🧭 {farAway === 1 ? 'Et af billederne' : `${farAway} af billederne`} ser ud til at være taget et helt andet sted end{' '}
-          {place.name}. Brug <Link to="/importer">Importér billeder</Link> for automatisk at fordele billeder på de rigtige
-          steder.
+          🧭 {farAway === 1 ? t("Et af billederne") : t("{0} af billederne", { 0: farAway })} {t("ser ud til at være taget et helt andet sted end")}{' '}
+          {place.name}{t(". Brug")} <Link to="/importer">{t("Importér billeder")}</Link> {t("for automatisk at fordele billeder på de rigtige steder.")}
         </p>
       )}
 
@@ -243,13 +243,13 @@ export default function PlacePage() {
           ) : (
             <button className="card notes notes--empty" onClick={edit}>
               {wish
-                ? '✏️ Skriv hvorfor du vil derhen, og hvad du skal opleve'
-                : '✏️ Skriv lidt om turen – hvad oplevede du, hvor boede du, hvad skal du huske?'}
+                ? t("✏️ Skriv hvorfor du vil derhen, og hvad du skal opleve")
+                : t("✏️ Skriv lidt om turen – hvad oplevede du, hvor boede du, hvad skal du huske?")}
             </button>
           )}
 
           <h2 className="section-title">
-            Billeder <span className="muted">({photos.length})</span>
+            {t("Billeder")} <span className="muted">({photos.length})</span>
           </h2>
           <PhotoUploader userId={user.id} placeId={place.id} onUploaded={onUploaded} />
           <PhotoGallery
@@ -272,15 +272,15 @@ export default function PlacePage() {
               target="_blank"
               rel="noreferrer"
             >
-              Åbn i OpenStreetMap
+              {t("Åbn i OpenStreetMap")}
             </a>
           </p>
         </aside>
       </div>
 
       {editInitial && (
-        <Modal title={wish && editInitial.status === 'visited' ? 'Du har været her! 🎉' : 'Redigér sted'} onClose={closeEdit}>
-          <PlaceForm initial={editInitial} submitLabel="Gem ændringer" onSubmit={save} onCancel={closeEdit} />
+        <Modal title={wish && editInitial.status === 'visited' ? t("Du har været her! 🎉") : t("Redigér sted")} onClose={closeEdit}>
+          <PlaceForm initial={editInitial} submitLabel={t("Gem ændringer")} onSubmit={save} onCancel={closeEdit} />
         </Modal>
       )}
     </div>

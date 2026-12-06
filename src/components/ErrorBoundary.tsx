@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '../i18n';
 
 interface State {
   error: Error | null;
@@ -21,19 +22,18 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
     if (!error) return this.props.children;
     return (
       <div className="page page--narrow">
-        <h1>Hov, noget gik galt 😕</h1>
-        <p>Siden kunne ikke vises. Prøv at genindlæse. Hvis fejlen bliver ved, så send teksten herunder videre.</p>
+        <h1>{t("Hov, noget gik galt 😕")}</h1>
+        <p>{t("Siden kunne ikke vises. Prøv at genindlæse. Hvis fejlen bliver ved, så send teksten herunder videre.")}</p>
         <pre className="error-details">{error.message}</pre>
         <p className="muted small">
-          Har appen lige fået nye funktioner? Så skal databasen måske opdateres: kør <code>supabase/schema.sql</code> igen
-          i Supabase (SQL Editor).
+          {t("Har appen lige fået nye funktioner? Så skal databasen måske opdateres: kør")} <code>supabase/schema.sql</code> {t("igen i Supabase (SQL Editor).")}
         </p>
         <div className="form__actions" style={{ justifyContent: 'flex-start' }}>
           <button className="btn btn--primary" onClick={() => window.location.reload()}>
-            Genindlæs
+            {t("Genindlæs")}
           </button>
           <a className="btn" href="/">
-            Til forsiden
+            {t("Til forsiden")}
           </a>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { supabase } from './supabase';
 import type { Profile, UserSettings } from './types';
+import { t } from '../i18n';
 
 // Profil og personlige indstillinger, hentet én gang efter login og delt i hele appen.
 
@@ -77,7 +78,7 @@ export async function saveSettings(userId: string, patch: Partial<UserSettings>)
   if (error) {
     set({ settings: before });
     if (/settings/i.test(error.message)) {
-      throw new Error('Databasen mangler opdateringen til indstillinger. Kør supabase/schema.sql igen i Supabase.');
+      throw new Error(t("Databasen mangler opdateringen til indstillinger. Kør supabase/schema.sql igen i Supabase."));
     }
     throw error;
   }
