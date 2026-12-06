@@ -20,6 +20,7 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **App på telefonen**: kan installeres på hjemmeskærmen (Profil → App) og viser dine senest hentede steder, noter og billeder uden net
 - **Profil og indstillinger**: emoji-profilbillede, hjemland, tema, korttype, billedkvalitet og privatlivsvalg (fx slå automatiske stednavne-opslag fra)
 - **Dine data er dine**: gendan fra backup (uden dubletter), download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
+- **Klynger af pins**, når mange steder ligger tæt, og **selvvalgt forsidebillede og rækkefølge** for billeder (Arrangér billeder)
 - **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
 - **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
 - **Dit rejseår**: et flot årsoverblik (`/rejsear`) med lande, km, nye lande, måned for måned og højdepunkter – og et billede, du kan gemme eller dele

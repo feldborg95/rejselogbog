@@ -28,7 +28,7 @@ export async function signUp(p: Page, name: string, email: string) {
   await p.getByLabel('Dit navn').fill(name);
   await p.getByLabel('E-mail').fill(email);
   await p.getByLabel('Adgangskode').fill(PASSWORD);
-  await p.getByRole('button', { name: 'Opret profil' }).click();
+  await p.locator('form').getByRole('button', { name: 'Opret profil' }).click();
   await expect(p.getByText('Din logbog er tom – endnu!')).toBeVisible();
 }
 

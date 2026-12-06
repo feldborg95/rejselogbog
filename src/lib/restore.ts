@@ -2,7 +2,7 @@
 // kontoen igen. Steder, der allerede findes, springes over, så man trygt kan gendanne
 // den samme backup flere gange.
 import { strFromU8, unzipSync } from 'fflate';
-import { createPlace, createTrip, updatePhotoCaption, uploadPhoto } from './api';
+import { createPlace, createTrip, savePhotoOrder, setCoverPhoto, updatePhotoCaption, uploadPhoto } from './api';
 import { saveProfile, saveSettings } from './account';
 import type { PhotoMeta } from './exif';
 import type { Place, PlaceInput, Profile, Trip, UserSettings } from './types';
@@ -12,6 +12,8 @@ export interface BackupPhoto {
   file: string | null;
   caption: string | null;
   taken_at: string | null;
+  /** Var det stedets forsidebillede? (findes fra version 5) */
+  is_cover?: boolean;
 }
 
 export interface BackupPlace extends Place {
@@ -195,6 +197,7 @@ export async function restoreBackup(
     }
     done++;
 
+    const restored: { id: string; sort_order: null }[] = [];
     for (const ph of p.photos) {
       const bytes = ph.file ? backup.files.get(ph.file) : undefined;
       if (bytes) {
@@ -206,6 +209,8 @@ export async function restoreBackup(
             lng: null,
           });
           if (ph.caption) await updatePhotoCaption(uploaded.id, ph.caption);
+          if (ph.is_cover) await setCoverPhoto(placeId, uploaded.id).catch(() => undefined);
+          restored.push({ id: uploaded.id, sort_order: null });
           result.photos++;
         } catch (err) {
           result.failed.push(`Billede fra ${p.name}: ${(err as Error).message}`);
@@ -214,6 +219,8 @@ export async function restoreBackup(
       done++;
       step(`Gendanner billeder fra ${p.name}…`);
     }
+    // Backuppen har billederne i den rækkefølge, de blev vist i
+    if (restored.length > 1) await savePhotoOrder(restored).catch(() => undefined);
   }
 
   if (options.profile && backup.profile) {

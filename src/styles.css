@@ -2832,3 +2832,306 @@ h1 {
 .google-stays__date {
   white-space: nowrap;
 }
+
+/* ═══ Klynger af pins ═══ */
+.cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgb(249 115 22 / 0.3), 0 3px 8px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.cluster:hover {
+  transform: scale(1.08);
+}
+.cluster--wish {
+  background: var(--wish);
+  box-shadow: 0 0 0 4px rgb(124 58 237 / 0.3), 0 3px 8px rgb(0 0 0 / 0.3);
+}
+/* Kun for skærmlæsere */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ═══ Arrangér billeder / forsidebillede ═══ */
+.gallery-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.btn--small {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+.gallery__cell {
+  position: relative;
+}
+.gallery__cell .gallery__item {
+  width: 100%;
+}
+.gallery__badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.gallery__badge svg {
+  color: #fcd34d;
+  fill: #fcd34d;
+}
+.gallery__controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+}
+.gallery__controls .icon-btn {
+  width: 34px;
+  height: 34px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.gallery__controls .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.gallery__controls .icon-btn.on {
+  background: #fef3c7;
+  color: #b45309;
+}
+.gallery__controls .icon-btn.on svg {
+  fill: currentColor;
+}
+.gallery--arranging .gallery__item {
+  outline: 2px dashed var(--border-strong);
+  outline-offset: 2px;
+}
+
+/* ═══ Forside (ikke logget ind) ═══ */
+.landing {
+  min-height: 100vh;
+  background: radial-gradient(circle at 10% 0%, var(--auth-a) 0, transparent 40%),
+    radial-gradient(circle at 100% 30%, var(--auth-b) 0, transparent 35%), var(--bg);
+}
+.landing__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 1rem;
+}
+.landing__hero {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .landing__hero {
+    grid-template-columns: 1fr 400px;
+    padding-top: 2.5rem;
+  }
+}
+.landing__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.landing__intro h1 {
+  font-size: clamp(2.6rem, 7vw, 4.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  margin: 1rem 0;
+}
+.landing__accent {
+  background: linear-gradient(90deg, var(--primary), #0ea5e9 55%, #7c3aed);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme='dark'] .landing__accent {
+  background: linear-gradient(90deg, #5eead4, #7dd3fc 55%, #c4b5fd);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.landing__lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 34rem;
+}
+.landing__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0.5rem;
+}
+.btn--large {
+  padding: 0.8rem 1.3rem;
+  font-size: 1.05rem;
+  border-radius: 12px;
+}
+.hero-art {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin-top: 1rem;
+  display: block;
+}
+.hero-art__route {
+  animation: route-dash 18s linear infinite;
+}
+@keyframes route-dash {
+  to {
+    stroke-dashoffset: -240;
+  }
+}
+.hero-art__pin {
+  animation: pin-drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+.landing .auth__card {
+  width: 100%;
+  justify-self: center;
+  max-width: 420px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.12);
+}
+@media (min-width: 960px) {
+  .landing .auth__card {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    margin-top: 3.5rem;
+  }
+}
+.landing__section {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 2.5rem 1rem;
+}
+.landing__section h2 {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  margin-bottom: 1.5rem;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+.feature {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.feature h3 {
+  margin: 0.75rem 0 0.35rem;
+  font-size: 1.05rem;
+}
+.feature p {
+  margin: 0;
+  color: var(--muted);
+}
+.feature__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.landing__promise {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  margin-top: 1rem;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0f766e, #0b3b38);
+  color: #fff;
+  width: min(1088px, calc(100% - 2rem));
+  padding: 2rem;
+}
+.landing__promise h2 {
+  margin-bottom: 0.5rem;
+}
+.landing__promise p {
+  max-width: 44rem;
+  opacity: 0.92;
+}
+.landing__promise a {
+  color: #5eead4;
+  font-weight: 600;
+}
+.landing__promise > svg {
+  flex: none;
+  color: #5eead4;
+}
+.landing__final {
+  text-align: center;
+}
+.landing__final h2 {
+  margin-bottom: 1rem;
+}
+.landing__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+/* Leaflets egen CSS sætter display:block på markører – centrér tallet i klyngen */
+.leaflet-marker-icon.cluster {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+@media (min-width: 900px) {
+  .feature-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
