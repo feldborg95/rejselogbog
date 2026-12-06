@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '../lib/toast';
-import { ArrowLeft, Luggage, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clapperboard, Luggage, Pencil, Trash2, X } from 'lucide-react';
 import { PageTitle } from '../components/Title';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../components/Modal';
@@ -8,11 +8,12 @@ import { PageSkeleton } from '../components/Skeleton';
 import PlaceCard from '../components/PlaceCard';
 import WorldMap from '../components/WorldMap';
 import { NewTripForm } from './TripsPage';
-import { deleteTrip, errorMessage, getTrip, listPlaces, patchPlace, updateTrip } from '../lib/api';
+import { deleteTrip, errorMessage, getTrip, listJournal, listPlaces, patchPlace, updateTrip } from '../lib/api';
 import { flagEmoji } from '../lib/geocode';
-import { formatPeriod, plural } from '../lib/format';
+import { formatDay, formatPeriod, plural } from '../lib/format';
+import { dayNumber } from '../lib/journal';
 import { chronological, distanceKm, formatKm, routeKm, span } from '../lib/travel';
-import type { PlaceSummary, Trip } from '../lib/types';
+import type { JournalEntry, PlaceSummary, Trip } from '../lib/types';
 import { locale, t } from '../i18n';
 
 export default function TripPage() {
@@ -23,6 +24,7 @@ export default function TripPage() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState('');
+  const [journal, setJournal] = useState<JournalEntry[]>([]);
 
   useEffect(() => {
     setTrip(null);
@@ -39,6 +41,13 @@ export default function TripPage() {
     () => places.filter((p) => p.trip_id !== id).sort((a, b) => a.name.localeCompare(b.name, locale())),
     [places, id],
   );
+  // Dag for dag: dagbogen fra alle rejsens steder
+  const stopIds = stops.map((p) => p.id).join();
+  useEffect(() => {
+    const ids = stopIds ? stopIds.split(',') : [];
+    listJournal(ids).then(setJournal).catch(() => setJournal([]));
+  }, [stopIds]);
+
   const tripRefs = useMemo(() => (trip ? [{ id: trip.id, name: trip.name }] : []), [trip]);
 
   const s = span(stops);
@@ -116,6 +125,11 @@ export default function TripPage() {
           {trip.description && <p className="trip-description">{trip.description}</p>}
         </div>
         <div className="place-header__actions">
+          {stops.length > 0 && (
+            <Link to={`/rejser/${trip.id}/film`} className="btn btn--primary">
+              <Clapperboard size={16} aria-hidden="true" /> {t('Se rejsefilm')}
+            </Link>
+          )}
           <button className="btn" onClick={() => setEditing(true)}>
             <Pencil size={16} aria-hidden="true" /> {t("Redigér")}
           </button>
@@ -169,6 +183,36 @@ export default function TripPage() {
           <p className="muted small">{t("Rækkefølgen bestemmes af datoerne på stederne.")}</p>
         </aside>
       </div>
+
+      {journal.length > 0 && (
+        <section className="trip-journal" aria-labelledby="trip-journal-title">
+          <h2 className="section-title" id="trip-journal-title">
+            <BookOpen size={20} aria-hidden="true" /> {t('Dag for dag')}
+          </h2>
+          <ol className="journal__days">
+            {journal.map((e) => {
+              const stop = stops.find((p) => p.id === e.place_id);
+              const n = dayNumber(s.from, e.entry_date, s.to);
+              return (
+                <li key={e.id} className="journal__day">
+                  <div className="journal__date">
+                    {n && <span className="journal__num">{t('Dag {0}', { 0: n })}</span>}
+                    <strong>{formatDay(e.entry_date)}</strong>
+                    {stop && (
+                      <Link to={`/sted/${stop.id}`} className="muted small">
+                        {flagEmoji(stop.country_code)} {stop.name}
+                      </Link>
+                    )}
+                  </div>
+                  <div className="journal__entry">
+                    <p>{e.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       {editing && (
         <Modal title={t("Redigér rejse")} onClose={closeEdit}>

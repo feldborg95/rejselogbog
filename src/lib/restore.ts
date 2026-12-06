@@ -2,7 +2,7 @@
 // kontoen igen. Steder, der allerede findes, springes over, så man trygt kan gendanne
 // den samme backup flere gange.
 import { strFromU8, unzipSync } from 'fflate';
-import { createPlace, createTrip, savePhotoOrder, setCoverPhoto, updatePhotoCaption, uploadPhoto } from './api';
+import { createJournalEntry, createPlace, createTrip, savePhotoOrder, setCoverPhoto, updatePhotoCaption, uploadPhoto } from './api';
 import { saveProfile, saveSettings } from './account';
 import type { PhotoMeta } from './exif';
 import type { Place, PlaceInput, Profile, Trip, UserSettings } from './types';
@@ -20,6 +20,8 @@ export interface BackupPhoto {
 export interface BackupPlace extends Place {
   trip_name: string | null;
   photos: BackupPhoto[];
+  /** Dagbog (findes kun i backups fra version 7 og frem) */
+  journal?: { date: string; text: string }[];
 }
 
 export interface Backup {
@@ -73,7 +75,7 @@ export async function parseBackup(file: Blob): Promise<Backup> {
   const images = new Map<string, Uint8Array>();
   for (const [path, bytes] of Object.entries(files)) if (path.startsWith('billeder/') && path.endsWith('.jpg')) images.set(path, bytes);
 
-  const places = (json.places ?? []).map((p) => ({ ...p, tags: p.tags ?? [], photos: p.photos ?? [] }));
+  const places = (json.places ?? []).map((p) => ({ ...p, tags: p.tags ?? [], photos: p.photos ?? [], journal: p.journal ?? [] }));
   return {
     exportedAt: json.exported_at ?? '',
     profile: json.profile ?? null,
@@ -139,6 +141,7 @@ export interface RestoreResult {
   places: number;
   trips: number;
   photos: number;
+  journal: number;
   skipped: number;
   failed: string[];
 }
@@ -153,7 +156,7 @@ export async function restoreBackup(
   onProgress: (done: number, total: number, label: string) => void,
   uploader: Uploader = uploadPhoto,
 ): Promise<RestoreResult> {
-  const result: RestoreResult = { places: 0, trips: 0, photos: 0, skipped: plan.duplicates.length, failed: [] };
+  const result: RestoreResult = { places: 0, trips: 0, photos: 0, journal: 0, skipped: plan.duplicates.length, failed: [] };
   const total = plan.toCreate.length + plan.photos;
   let done = 0;
   const step = (label: string) => onProgress(done, total, label);
@@ -197,6 +200,15 @@ export async function restoreBackup(
       continue;
     }
     done++;
+
+    for (const e of p.journal ?? []) {
+      try {
+        await createJournalEntry(placeId, e.date, e.text);
+        result.journal++;
+      } catch (err) {
+        result.failed.push(t('Dagbog fra {0}: {1}', { 0: p.name, 1: (err as Error).message }));
+      }
+    }
 
     const restored: { id: string; sort_order: null }[] = [];
     for (const ph of p.photos) {

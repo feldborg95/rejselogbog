@@ -57,7 +57,7 @@ export function highlight(text: string, query: string): { text: string; match: b
   return parts;
 }
 
-export type ResultKind = 'place' | 'trip' | 'photo' | 'page';
+export type ResultKind = 'place' | 'trip' | 'journal' | 'photo' | 'page';
 
 export interface SearchItem {
   kind: ResultKind;

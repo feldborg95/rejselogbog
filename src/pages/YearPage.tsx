@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, Share2, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clapperboard, Download, Share2, Sparkles } from 'lucide-react';
 import WorldMap from '../components/WorldMap';
 import StarRating from '../components/StarRating';
 import { PageSkeleton } from '../components/Skeleton';
@@ -111,6 +111,9 @@ export default function YearPage() {
           )}
           {review.places.length > 0 && (
             <div className="year-hero__actions">
+              <Link to={`/rejsear/${year}/film`} className="btn btn--light">
+                <Clapperboard size={16} aria-hidden="true" /> {t('Se årets film')}
+              </Link>
               <button className="btn btn--light" onClick={() => makeCard(false)} disabled={making}>
                 <Download size={16} aria-hidden="true" /> {making ? t("Laver billede…") : t("Gem som billede")}
               </button>

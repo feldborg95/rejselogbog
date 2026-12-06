@@ -1,7 +1,7 @@
 // "Dine data": eksport af alt til en ZIP-fil og permanent sletning af kontoen.
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { supabase } from './supabase';
-import type { Photo, Place, Profile, Trip } from './types';
+import type { JournalEntry, Photo, Place, Profile, Trip } from './types';
 import { PREFS_KEY, URL_STORE } from './storageKeys';
 import { lang, locale, t } from '../i18n';
 
@@ -65,7 +65,7 @@ Eksporteret ${date}
 Det her er alt, hvad Rejselogbog har gemt om dig. Filerne er i åbne formater,
 så du kan bruge dem uden appen:
 
-  data.json       Alt samlet: profil, indstillinger, rejser, steder og billeder (til programmer)
+  data.json       Alt samlet: profil, indstillinger, rejser, steder, dagbog og billeder (til programmer)
   steder.csv      Dine steder som regneark – kan åbnes i Excel, Numbers eller Google Sheets
   steder.geojson  Dine steder som kortpunkter – kan åbnes i fx Google Earth eller geojson.io
 ${withPhotos ? '  billeder/       Dine billeder, én mappe pr. sted (navngivet "dato stednavn")\n' : '  (Billederne er ikke med i denne eksport)\n'}
@@ -78,7 +78,7 @@ Exported ${date}
 This is everything Rejselogbog has stored about you. The files use open formats,
 so you can use them without the app:
 
-  data.json       Everything in one file: profile, settings, trips, places and photos (for software)
+  data.json       Everything in one file: profile, settings, trips, places, journal and photos (for software)
   steder.csv      Your places as a spreadsheet – opens in Excel, Numbers or Google Sheets
   steder.geojson  Your places as map points – opens in e.g. Google Earth or geojson.io
 ${withPhotos ? '  billeder/       Your photos, one folder per place (named "date place")\n' : '  (Photos are not included in this export)\n'}
@@ -100,11 +100,13 @@ export async function exportMyData(
 ): Promise<{ blob: Blob; filename: string }> {
   onProgress({ done: 0, total: 1, label: t("Henter dine data…") });
   const { data: auth } = await supabase.auth.getUser();
-  const [profiles, trips, places, photos] = await Promise.all([
+  const [profiles, trips, places, photos, journal] = await Promise.all([
     fetchAll<Profile>('profiles'),
     fetchAll<Trip>('trips'),
     fetchAll<Place>('places'),
     fetchAll<Photo>('photos'),
+    // Dagbogen findes først efter databaseopdateringen – mangler den, eksporteres resten
+    fetchAll<JournalEntry>('journal_entries', 'entry_date').catch(() => [] as JournalEntry[]),
   ]);
 
   // Mappe pr. sted: "2024-12-01 Lissabon" (unik)
@@ -158,6 +160,9 @@ export async function exportMyData(
           height: ph.height,
           uploaded_at: ph.created_at,
         })),
+      journal: journal
+        .filter((e) => e.place_id === p.id)
+        .map((e) => ({ date: e.entry_date, text: e.body, written_at: e.created_at })),
     })),
   };
 

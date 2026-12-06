@@ -3,7 +3,7 @@ import { prepareImage, thumbnailFromBlob } from './image';
 import { readPhotoMeta, type PhotoMeta } from './exif';
 import { getSettings } from './account';
 import { URL_STORE } from './storageKeys';
-import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
+import type { JournalEntry, Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
 import { t } from '../i18n';
 
 const BUCKET = 'photos';
@@ -467,4 +467,41 @@ export async function listCaptions(): Promise<CaptionHit[]> {
     place_name: r.places?.name ?? '',
     country_code: r.places?.country_code ?? null,
   }));
+}
+
+// ─── Dagbog ──────────────────────────────────────────────────────────────
+/** Mangler tabellen, fordi schema.sql ikke er kørt efter opdateringen? */
+function isMissingTable(err: unknown, table: string): boolean {
+  const e = err as { code?: string; message?: string } | null;
+  return Boolean(e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find the table/i.test(e.message ?? '')) && (e.message ?? '').includes(table));
+}
+
+/** Dagbogsindlæg – for ét sted, flere steder eller (uden argument) alle */
+export async function listJournal(placeIds?: string[]): Promise<JournalEntry[]> {
+  let q = supabase.from('journal_entries').select('*');
+  if (placeIds) {
+    if (!placeIds.length) return [];
+    q = q.in('place_id', placeIds);
+  }
+  const { data, error } = await q.order('entry_date', { ascending: true }).order('created_at', { ascending: true });
+  if (error) {
+    if (isMissingTable(error, 'journal_entries')) return []; // resten af appen virker stadig
+    throw error;
+  }
+  return (data ?? []) as JournalEntry[];
+}
+
+export async function createJournalEntry(placeId: string, entryDate: string, body: string): Promise<JournalEntry> {
+  const res = await supabase.from('journal_entries').insert({ place_id: placeId, entry_date: entryDate, body }).select().single();
+  if (res.error && isMissingTable(res.error, 'journal_entries')) throw new Error(NEEDS_SCHEMA);
+  return check(res) as JournalEntry;
+}
+
+export async function updateJournalEntry(id: string, patch: Partial<Pick<JournalEntry, 'entry_date' | 'body'>>): Promise<JournalEntry> {
+  return check(await supabase.from('journal_entries').update(patch).eq('id', id).select().single()) as JournalEntry;
+}
+
+export async function deleteJournalEntry(id: string): Promise<void> {
+  const { error } = await supabase.from('journal_entries').delete().eq('id', id);
+  if (error) throw error;
 }

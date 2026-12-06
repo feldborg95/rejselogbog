@@ -97,3 +97,14 @@ export interface PhotoWithUrl extends Photo {
   /** Lille udgave til oversigter (falder tilbage til url) */
   thumb_url: string;
 }
+
+/** Dagbogsindlæg for én dag på et sted */
+export interface JournalEntry {
+  id: string;
+  user_id: string;
+  place_id: string;
+  entry_date: string; // YYYY-MM-DD
+  body: string;
+  created_at: string;
+  updated_at: string;
+}

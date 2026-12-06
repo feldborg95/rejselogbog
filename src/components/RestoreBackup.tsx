@@ -138,6 +138,7 @@ export default function RestoreBackup({ userId, onDone }: { userId: string; onDo
                 <p>
                   {t("🎉 Færdig!")} {plural(result.places, 'sted', 'steder')}, {plural(result.trips, 'rejse', 'rejser')} {t("og")}{' '}
                   {plural(result.photos, 'billede', 'billeder')} {t("er gendannet")}
+                  {result.journal > 0 && t(' (med {0})', { 0: plural(result.journal, 'dagbogsindlæg', 'dagbogsindlæg') })}
                   {result.skipped > 0 && t(", og {0} fandtes allerede", { 0: plural(result.skipped, 'sted', 'steder') })}.
                 </p>
                 {result.failed.length > 0 && (
