@@ -17,7 +17,7 @@ export default function PlaceCard({ place: p, onHover, prefix }: Props) {
   return (
     <Link to={`/sted/${p.id}`} className={`place-card${wish ? ' place-card--wish' : ''}`} onMouseEnter={onHover}>
       <div className="place-card__thumb">
-        {p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" /> : <span>{wish ? '⭐' : flagEmoji(p.country_code)}</span>}
+        {p.cover_url ? <img crossOrigin="anonymous" src={p.cover_url} alt="" loading="lazy" /> : <span>{wish ? '⭐' : flagEmoji(p.country_code)}</span>}
         {prefix && <span className="place-card__num">{prefix}</span>}
       </div>
       <div className="place-card__body">

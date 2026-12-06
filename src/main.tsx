@@ -5,6 +5,9 @@ import '@fontsource-variable/inter';
 import './styles.css';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
+import { startServiceWorker } from './lib/pwa';
+
+startServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

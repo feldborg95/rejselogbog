@@ -22,8 +22,14 @@ export default function PhotoGallery({ photos, onChange }: Props) {
     <>
       <div className="gallery">
         {photos.map((p, i) => (
-          <button key={p.id} className="gallery__item" onClick={() => setOpen(i)} title={p.caption ?? undefined}>
-            <img src={p.thumb_url || p.url} alt={p.caption ?? ''} loading="lazy" decoding="async" />
+          <button
+            key={p.id}
+            className="gallery__item"
+            onClick={() => setOpen(i)}
+            title={p.caption ?? undefined}
+            aria-label={p.caption ? `Vis billede: ${p.caption}` : `Vis billede ${i + 1} af ${photos.length}`}
+          >
+            <img crossOrigin="anonymous" src={p.thumb_url || p.url} alt={p.caption ?? ''} loading="lazy" decoding="async" />
             {p.caption && <span className="gallery__caption">{p.caption}</span>}
           </button>
         ))}
@@ -121,6 +127,7 @@ function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps)
         {/* Miniaturen vises med det samme som baggrund, mens det store billede hentes */}
         <img
           key={photo.id}
+          crossOrigin="anonymous"
           src={photo.url}
           alt={photo.caption ?? ''}
           style={photo.thumb_url && photo.thumb_url !== photo.url ? { backgroundImage: `url(${photo.thumb_url})` } : undefined}

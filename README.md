@@ -16,6 +16,7 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Stjerner og mærker** (strand, storby, vandring, mad …). Kortet kan filtreres efter dem
 - **Importér billeder**: vælg mange feriebilleder på én gang. Appen læser GPS og dato fra billederne, grupperer dem pr. sted, finder stednavne og lægger dem på eksisterende eller nye steder med datoer udfyldt. Billederne gemmes uden GPS-data
 - **Datoforslag**: uploader du billeder til et sted uden datoer, foreslår appen datoerne ud fra, hvornår billederne er taget
+- **App på telefonen**: kan installeres på hjemmeskærmen (Profil → App) og viser dine senest hentede steder, noter og billeder uden net
 - **Profil og indstillinger**: emoji-profilbillede, hjemland, tema, korttype, billedkvalitet og privatlivsvalg (fx slå automatiske stednavne-opslag fra)
 - **Dine data er dine**: download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
 - **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
@@ -93,7 +94,7 @@ Der er tre slags tests, og de kører automatisk på GitHub ved hver ændring (se
 | --- | --- | --- |
 | `npm run test:unit` | Beregninger: afstande, gruppering af billeder, minder, rejseår, datoer | Intet |
 | `npm run test:db` | Sikkerhed (kan man se andres data?), appens forespørgsler, eksport og sletning af konto – mod en rigtig database | Lokal Supabase |
-| `npm run test:e2e` | Hele brugerrejsen i en rigtig browser: opret profil, pins, billeder, rejser, tidslinje, rejseår, eksport, slet konto | Lokal Supabase |
+| `npm run test:e2e` | Hele brugerrejsen i en rigtig browser (opret profil, pins, billeder, rejser, tidslinje, rejseår, eksport, slet konto), offline-visning og tilgængelighed (axe, WCAG 2.1 AA) i lys og mørk tilstand | Lokal Supabase |
 
 Den lokale Supabase kører i Docker og startes med:
 

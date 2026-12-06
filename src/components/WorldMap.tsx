@@ -190,7 +190,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
           {!compact && (
             <Popup>
               <Link to={`/sted/${p.id}`} className="popup">
-                {p.cover_url && <img src={p.cover_url} alt="" className="popup__img" />}
+                {p.cover_url && <img crossOrigin="anonymous" src={p.cover_url} alt="" className="popup__img" />}
                 <strong>
                   {flagEmoji(p.country_code)} {p.name}
                 </strong>
@@ -207,7 +207,8 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         </Marker>
       ))}
 
-      {pending && <Marker position={[pending.lat, pending.lng]} icon={ICONS.pending} />}
+      {/* Midlertidig pin – kun til at se på, ikke til at klikke på */}
+      {pending && <Marker position={[pending.lat, pending.lng]} icon={ICONS.pending} interactive={false} keyboard={false} />}
     </MapContainer>
       {!compact && (
         <div className="map-controls">

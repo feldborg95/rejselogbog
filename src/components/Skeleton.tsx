@@ -7,7 +7,7 @@ export function Skeleton({ width, height = '1em', radius, className = '' }: { wi
 /** Liste af kort (fx steder) */
 export function CardListSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="skeleton-list" aria-busy="true" aria-label="Indlæser">
+    <div className="skeleton-list" role="status" aria-busy="true" aria-label="Indlæser">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="skeleton-card">
           <Skeleton width="64px" height="64px" radius="8px" />
@@ -25,7 +25,7 @@ export function CardListSkeleton({ count = 4 }: { count?: number }) {
 /** Generisk side: overskrift, undertekst og et par kort */
 export function PageSkeleton() {
   return (
-    <div className="page page--medium" aria-busy="true" aria-label="Indlæser">
+    <div className="page page--medium" role="status" aria-busy="true" aria-label="Indlæser">
       <Skeleton width="40%" height="2rem" />
       <div style={{ height: '0.6rem' }} />
       <Skeleton width="65%" height="1rem" />
@@ -46,7 +46,7 @@ export function PageSkeleton() {
 /** Galleri med firkanter */
 export function GallerySkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="gallery" aria-busy="true" aria-label="Indlæser billeder">
+    <div className="gallery" role="status" aria-busy="true" aria-label="Indlæser billeder">
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} height="auto" className="skeleton--square" radius="8px" />
       ))}

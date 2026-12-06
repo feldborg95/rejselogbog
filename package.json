@@ -29,6 +29,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.63.0",
     "@types/geojson": "^7946.0.16",
     "@types/leaflet": "^1.9.23",
@@ -39,7 +40,9 @@
     "supabase": "^3.5.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
   },
   "private": true,
   "type": "module",

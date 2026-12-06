@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from '../lib/toast';
-import { Camera, Download, LogOut, Map as MapIcon, Package, Palette, Satellite, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { Camera, Download, LogOut, Map as MapIcon, Package, Palette, Satellite, Settings, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
 import { SectionTitle } from '../components/Title';
+import InstallApp from '../components/InstallApp';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import PrivacyInfo from '../components/PrivacyInfo';
@@ -20,6 +21,7 @@ const AVATARS = ['🧭', '🌍', '✈️', '🧳', '🗺️', '🏔️', '🏝�
 
 const SECTIONS = [
   ['profil', 'Profil'],
+  ['app', 'App'],
   ['udseende', 'Udseende'],
   ['billeder', 'Billeder'],
   ['privatliv', 'Privatliv'],
@@ -250,6 +252,12 @@ export default function ProfilePage() {
           </div>
           {feedback('profil')}
         </div>
+      </section>
+
+      {/* ─── App ─── */}
+      <section className="card settings-section" id="app">
+        <SectionTitle icon={Smartphone}>App på telefonen</SectionTitle>
+        <InstallApp />
       </section>
 
       {/* ─── Udseende ─── */}

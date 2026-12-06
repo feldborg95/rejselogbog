@@ -183,7 +183,7 @@ export default function MapPage() {
             <span className="memory__label">🕰️ Dengang for {memories[0].yearsAgo === 1 ? 'et år' : `${memories[0].yearsAgo} år`} siden</span>
             {memories.slice(0, 2).map(({ place, yearsAgo }) => (
               <Link key={place.id} to={`/sted/${place.id}`} className="memory__item">
-                {place.cover_url && <img src={place.cover_url} alt="" />}
+                {place.cover_url && <img crossOrigin="anonymous" src={place.cover_url} alt="" />}
                 <span>
                   <strong>
                     {flagEmoji(place.country_code)} {place.name}

@@ -2,12 +2,14 @@ import { supabase } from './supabase';
 import { prepareImage, thumbnailFromBlob } from './image';
 import { readPhotoMeta, type PhotoMeta } from './exif';
 import { getSettings } from './account';
+import { URL_STORE } from './storageKeys';
 import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
 
 const BUCKET = 'photos';
 const URL_TTL = 60 * 60 * 6; // signerede links gælder 6 timer
 
 export function errorMessage(err: unknown): string {
+  if (isNetworkError(err)) return 'Ingen forbindelse til internettet. Tjek dit net, og prøv igen.';
   if (err instanceof Error) return err.message;
   if (err && typeof err === 'object' && 'message' in err) return String((err as { message: unknown }).message);
   return 'Der opstod en ukendt fejl';
@@ -21,7 +23,41 @@ function check<T>(res: { data: T; error: unknown }): NonNullable<T> {
 
 // ─── Signerede billed-links (bucket'en er privat) ─────────────────────────
 // Cache, så samme billede får samme URL og browseren kan genbruge sin cache.
-const urlCache = new Map<string, { url: string; expires: number }>();
+// Linkene huskes også i browseren, så billederne kan vises fra enhedens cache uden net.
+type UrlEntry = { url: string; expires: number };
+const urlCache = new Map<string, UrlEntry>(loadUrlCache());
+
+function loadUrlCache(): [string, UrlEntry][] {
+  try {
+    return Object.entries(JSON.parse(localStorage.getItem(URL_STORE) ?? '{}') as Record<string, UrlEntry>);
+  } catch {
+    return [];
+  }
+}
+
+// Gemmes med det samme – navigerer man videre, før en forsinket gemning når at ske,
+// mangler linkene ellers, når man senere er uden net.
+function saveUrlCache() {
+  try {
+    if (urlCache.size > 1500) {
+      // Kun de nyeste links, så det ikke vokser for evigt
+      const keep = [...urlCache.entries()].sort((a, b) => b[1].expires - a[1].expires).slice(0, 1200);
+      urlCache.clear();
+      for (const [k, v] of keep) urlCache.set(k, v);
+    }
+    localStorage.setItem(URL_STORE, JSON.stringify(Object.fromEntries(urlCache)));
+  } catch {
+    // fx privat browsing – så virker det bare kun online
+  }
+}
+
+/** Netværksfejl (ingen forbindelse) i modsætning til fejl fra serveren */
+export function isNetworkError(err: unknown): boolean {
+  const msg = err && typeof err === 'object' && 'message' in err ? String((err as { message: unknown }).message) : '';
+  return (typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|networkerror|load failed|network request failed/i.test(msg);
+}
+
+let signingOffline = false;
 
 /** Stien til et billedes miniature: abc.jpg → abc.thumb.jpg */
 export function thumbPath(path: string): string {
@@ -37,15 +73,26 @@ async function signedUrls(paths: string[]): Promise<Map<string, string>> {
     if (hit && hit.expires > now + 60_000) result.set(p, hit.url);
     else missing.push(p);
   }
+  signingOffline = false;
   if (missing.length > 0) {
     const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(missing, URL_TTL);
-    if (error) throw error;
+    if (error) {
+      if (!isNetworkError(error)) throw error;
+      // Uden net: brug de links, vi har set før – billederne ligger i enhedens cache
+      signingOffline = true;
+      for (const p of missing) {
+        const old = urlCache.get(p);
+        if (old) result.set(p, old.url);
+      }
+      return result;
+    }
     for (const item of data ?? []) {
       if (item.path && item.signedUrl) {
         result.set(item.path, item.signedUrl);
         urlCache.set(item.path, { url: item.signedUrl, expires: now + URL_TTL * 1000 });
       }
     }
+    saveUrlCache();
   }
   return result;
 }
@@ -61,13 +108,14 @@ async function thumbUrls(paths: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(paths)];
   const tryThumbs = unique.filter((p) => !noThumb.has(p));
   const thumbs = tryThumbs.length ? await signedUrls(tryThumbs.map(thumbPath)) : new Map<string, string>();
+  const offline = signingOffline;
   const result = new Map<string, string>();
   const fallback: string[] = [];
   for (const p of unique) {
     const t = thumbs.get(thumbPath(p));
     if (t) result.set(p, t);
     else {
-      noThumb.add(p);
+      if (!offline) noThumb.add(p); // uden net ved vi ikke, om miniaturen findes
       fallback.push(p);
     }
   }
