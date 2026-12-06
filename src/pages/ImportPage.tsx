@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { ArrowLeft, Images, PartyPopper } from 'lucide-react';
+import { ArrowLeft, History, Images, PartyPopper } from 'lucide-react';
+import GoogleImport from '../components/GoogleImport';
 import { PageTitle, SectionTitle } from '../components/Title';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { createPlace, createTrip, errorMessage, listPlaces, listTrips, patchPlace, uploadPhoto } from '../lib/api';
 import { useUser } from '../lib/auth';
 import { readPhotoMeta } from '../lib/exif';
@@ -34,7 +35,7 @@ const NEW_TRIP = '__new__';
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name);
 const isHeic = (f: File) => /image\/hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 
-export default function ImportPage() {
+function PhotoImport() {
   const user = useUser();
   const { settings } = useAccount();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -256,11 +257,7 @@ export default function ImportPage() {
   const pct = progress.total ? (progress.done / progress.total) * 100 : 0;
 
   return (
-    <div className="page page--medium">
-      <Link to="/" className="back">
-        <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
-      </Link>
-      <PageTitle icon={Images}>Importér billeder</PageTitle>
+    <>
       <p className="muted">
         Vælg en masse feriebilleder på én gang. Appen læser, hvor og hvornår de er taget, og foreslår steder og datoer.
         Billederne gemmes uden GPS-data.
@@ -476,6 +473,35 @@ export default function ImportPage() {
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+type Source = 'billeder' | 'google';
+
+export default function ImportPage() {
+  const [params, setParams] = useSearchParams();
+  const source: Source = params.get('kilde') === 'google' ? 'google' : 'billeder';
+  return (
+    <div className="page page--medium">
+      <Link to="/" className="back">
+        <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
+      </Link>
+      <PageTitle icon={source === 'google' ? History : Images}>Importér</PageTitle>
+      <div className="segmented import-tabs" role="tablist" aria-label="Hvad vil du importere?">
+        <button role="tab" aria-selected={source === 'billeder'} className={source === 'billeder' ? 'on' : ''} onClick={() => setParams({})}>
+          <Images size={16} aria-hidden="true" /> Billeder
+        </button>
+        <button
+          role="tab"
+          aria-selected={source === 'google'}
+          className={source === 'google' ? 'on' : ''}
+          onClick={() => setParams({ kilde: 'google' })}
+        >
+          <History size={16} aria-hidden="true" /> Google Maps-historik
+        </button>
+      </div>
+      {source === 'google' ? <GoogleImport /> : <PhotoImport />}
     </div>
   );
 }

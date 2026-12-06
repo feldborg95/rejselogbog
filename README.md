@@ -15,10 +15,11 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Tidslinje**: alle dine rejser år for år med billeder, så den fungerer som en rejsedagbog
 - **Stjerner og mærker** (strand, storby, vandring, mad …). Kortet kan filtreres efter dem
 - **Importér billeder**: vælg mange feriebilleder på én gang. Appen læser GPS og dato fra billederne, grupperer dem pr. sted, finder stednavne og lægger dem på eksisterende eller nye steder med datoer udfyldt. Billederne gemmes uden GPS-data
+- **Importér din Google Maps-historik**: Timeline.json fra telefonen (Android/iPhone) eller Google Takeout. Appen finder dit hjem, dine rejser og stederne undervejs – filen læses kun på din enhed
 - **Datoforslag**: uploader du billeder til et sted uden datoer, foreslår appen datoerne ud fra, hvornår billederne er taget
 - **App på telefonen**: kan installeres på hjemmeskærmen (Profil → App) og viser dine senest hentede steder, noter og billeder uden net
 - **Profil og indstillinger**: emoji-profilbillede, hjemland, tema, korttype, billedkvalitet og privatlivsvalg (fx slå automatiske stednavne-opslag fra)
-- **Dine data er dine**: download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
+- **Dine data er dine**: gendan fra backup (uden dubletter), download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
 - **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
 - **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
 - **Dit rejseår**: et flot årsoverblik (`/rejsear`) med lande, km, nye lande, måned for måned og højdepunkter – og et billede, du kan gemme eller dele
