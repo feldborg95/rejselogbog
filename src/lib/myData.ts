@@ -102,8 +102,10 @@ export async function exportMyData(
   const photoFile = new Map<string, string>();
   const perPlace = new Map<string, number>();
   // Daterede billeder i optagelsesrækkefølge, derefter billeder uden dato
+  // Samme rækkefølge som i appen: egen rækkefølge, så optagelsestid, så upload
   const sortedPhotos = [...photos].sort(
     (a, b) =>
+      (a.sort_order ?? Infinity) - (b.sort_order ?? Infinity) ||
       Number(!a.taken_at) - Number(!b.taken_at) ||
       (a.taken_at ?? a.created_at).localeCompare(b.taken_at ?? b.created_at),
   );
@@ -134,6 +136,7 @@ export async function exportMyData(
           file: withPhotos ? photoFile.get(ph.id) : null,
           caption: ph.caption,
           taken_at: ph.taken_at,
+          is_cover: p.cover_photo_id === ph.id,
           width: ph.width,
           height: ph.height,
           uploaded_at: ph.created_at,

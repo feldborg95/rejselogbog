@@ -1,18 +1,53 @@
 import { useCallback, useEffect, useState } from 'react';
 import Modal from './Modal';
-import { deletePhoto, errorMessage, updatePhotoCaption } from '../lib/api';
+import { deletePhoto, errorMessage, savePhotoOrder, setCoverPhoto, updatePhotoCaption } from '../lib/api';
 import type { PhotoWithUrl } from '../lib/types';
-import { ChevronLeft, ChevronRight, ExternalLink, Trash2 } from 'lucide-react';
+import { ArrowDownUp, Check, ChevronLeft, ChevronRight, ExternalLink, Star, Trash2 } from 'lucide-react';
 import { toast } from '../lib/toast';
 
 interface Props {
   photos: PhotoWithUrl[];
   onChange: (photos: PhotoWithUrl[]) => void;
+  placeId: string;
+  /** Stedets valgte forsidebillede (ellers er det første billede forside) */
+  coverId: string | null;
+  onCoverChange: (photoId: string | null) => void;
 }
 
-export default function PhotoGallery({ photos, onChange }: Props) {
+export default function PhotoGallery({ photos, onChange, placeId, coverId, onCoverChange }: Props) {
   const [open, setOpen] = useState<number | null>(null);
+  const [arranging, setArranging] = useState(false);
   const close = useCallback(() => setOpen(null), []);
+  const effectiveCover = photos.some((p) => p.id === coverId) ? coverId : (photos[0]?.id ?? null);
+
+  async function makeCover(photoId: string) {
+    const before = coverId;
+    onCoverChange(photoId);
+    try {
+      await setCoverPhoto(placeId, photoId);
+      toast('Forsidebilledet er valgt');
+    } catch (err) {
+      onCoverChange(before);
+      toast(errorMessage(err), 'error');
+    }
+  }
+
+  async function move(index: number, delta: number) {
+    const to = index + delta;
+    if (to < 0 || to >= photos.length) return;
+    const before = photos;
+    const next = [...photos];
+    [next[index], next[to]] = [next[to], next[index]];
+    onChange(next);
+    try {
+      await savePhotoOrder(next);
+      // Husk de gemte positioner, så kun ændringer sendes næste gang
+      onChange(next.map((p, i) => ({ ...p, sort_order: i })));
+    } catch (err) {
+      onChange(before);
+      toast(errorMessage(err), 'error');
+    }
+  }
 
   if (photos.length === 0) {
     return <p className="muted empty">Ingen billeder endnu. Tilføj dine første minder ovenfor.</p>;
@@ -20,28 +55,76 @@ export default function PhotoGallery({ photos, onChange }: Props) {
 
   return (
     <>
-      <div className="gallery">
-        {photos.map((p, i) => (
-          <button
-            key={p.id}
-            className="gallery__item"
-            onClick={() => setOpen(i)}
-            title={p.caption ?? undefined}
-            aria-label={p.caption ? `Vis billede: ${p.caption}` : `Vis billede ${i + 1} af ${photos.length}`}
-          >
-            <img crossOrigin="anonymous" src={p.thumb_url || p.url} alt={p.caption ?? ''} loading="lazy" decoding="async" />
-            {p.caption && <span className="gallery__caption">{p.caption}</span>}
+      {photos.length > 1 && (
+        <div className="gallery-tools">
+          <button className={`btn btn--small${arranging ? ' btn--primary' : ''}`} onClick={() => setArranging((a) => !a)} aria-pressed={arranging}>
+            {arranging ? <Check size={15} aria-hidden="true" /> : <ArrowDownUp size={15} aria-hidden="true" />}
+            {arranging ? 'Færdig' : 'Arrangér billeder'}
           </button>
+          {arranging && <span className="muted small">Flyt billederne, og vælg hvilket der skal være forside.</span>}
+        </div>
+      )}
+      <div className={`gallery${arranging ? ' gallery--arranging' : ''}`}>
+        {photos.map((p, i) => (
+          <div key={p.id} className="gallery__cell">
+            <button
+              className="gallery__item"
+              onClick={() => setOpen(i)}
+              title={p.caption ?? undefined}
+              aria-label={p.caption ? `Vis billede: ${p.caption}` : `Vis billede ${i + 1} af ${photos.length}`}
+            >
+              <img crossOrigin="anonymous" src={p.thumb_url || p.url} alt={p.caption ?? ''} loading="lazy" decoding="async" />
+              {p.caption && <span className="gallery__caption">{p.caption}</span>}
+            </button>
+            {p.id === effectiveCover && photos.length > 1 && (
+              <span className="gallery__badge">
+                <Star size={12} aria-hidden="true" /> Forside
+              </span>
+            )}
+            {arranging && (
+              <div className="gallery__controls">
+                <button className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Flyt billede ${i + 1} tilbage`}>
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  className={`icon-btn${p.id === effectiveCover ? ' on' : ''}`}
+                  onClick={() => makeCover(p.id)}
+                  aria-pressed={p.id === effectiveCover}
+                  aria-label={`Brug billede ${i + 1} som forsidebillede`}
+                >
+                  <Star size={17} />
+                </button>
+                <button
+                  className="icon-btn"
+                  onClick={() => move(i, 1)}
+                  disabled={i === photos.length - 1}
+                  aria-label={`Flyt billede ${i + 1} frem`}
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
+          </div>
         ))}
       </div>
       {open !== null && photos[open] && (
-        <Lightbox photos={photos} index={open} setIndex={setOpen} onClose={close} onChange={onChange} />
+        <Lightbox
+          photos={photos}
+          index={open}
+          setIndex={setOpen}
+          onClose={close}
+          onChange={onChange}
+          isCover={photos[open].id === effectiveCover}
+          onMakeCover={() => makeCover(photos[open].id)}
+        />
       )}
     </>
   );
 }
 
 interface LightboxProps {
+  isCover: boolean;
+  onMakeCover: () => void;
   photos: PhotoWithUrl[];
   index: number;
   setIndex: (i: number) => void;
@@ -49,7 +132,7 @@ interface LightboxProps {
   onChange: (photos: PhotoWithUrl[]) => void;
 }
 
-function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps) {
+function Lightbox({ photos, index, setIndex, onClose, onChange, isCover, onMakeCover }: LightboxProps) {
   const photo = photos[index];
   const [caption, setCaption] = useState(photo.caption ?? '');
   const [busy, setBusy] = useState(false);
@@ -151,6 +234,11 @@ function Lightbox({ photos, index, setIndex, onClose, onChange }: LightboxProps)
           onBlur={saveCaption}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
+        {photos.length > 1 && (
+          <button className="btn" onClick={onMakeCover} disabled={isCover} aria-pressed={isCover}>
+            <Star size={16} aria-hidden="true" /> {isCover ? 'Forsidebillede' : 'Brug som forside'}
+          </button>
+        )}
         <a className="btn" href={photo.url} target="_blank" rel="noreferrer">
           <ExternalLink size={16} /> Åbn original
         </a>

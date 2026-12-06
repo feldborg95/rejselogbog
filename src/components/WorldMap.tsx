@@ -1,8 +1,11 @@
+/// <reference types="leaflet.markercluster" />
 import { useEffect, useMemo, useRef } from 'react';
 import { Map as MapIcon, Palette, Satellite } from 'lucide-react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import MarkerClusterGroup from 'react-leaflet-cluster';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.css';
 import { Link } from 'react-router-dom';
 import type { PlaceSummary } from '../lib/types';
 import { flagEmoji } from '../lib/geocode';
@@ -27,6 +30,19 @@ const ICONS = { place: pinIcon('place'), pending: pinIcon('pending'), active: pi
 
 // Farver til rejseruter – hver rejse får sin egen
 const ROUTE_COLORS = ['#0f766e', '#2563eb', '#c026d3', '#d97706', '#dc2626', '#4f46e5', '#059669'];
+
+/** Klynge-ikon: antal steder; lilla hvis det kun er ønsker */
+function clusterIcon(cluster: L.MarkerCluster) {
+  const markers = cluster.getAllChildMarkers();
+  const n = markers.length;
+  const allWishes = markers.every((m) => String((m.options.icon as L.DivIcon | undefined)?.options.className ?? '').includes('pin--wish'));
+  const size = n < 10 ? 38 : n < 50 ? 46 : 54;
+  return L.divIcon({
+    className: `cluster${allWishes ? ' cluster--wish' : ''}`,
+    html: `<span aria-hidden="true">${n}</span><span class="sr-only">${n} steder – klik for at zoome ind</span>`,
+    iconSize: [size, size],
+  });
+}
 
 export interface TripRef {
   id: string;
@@ -180,6 +196,15 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         </Polyline>
       ))}
 
+      <MarkerClusterGroup
+        // Pins tæt på hinanden samles, så kortet ikke drukner i pins
+        maxClusterRadius={compact ? 0 : 44}
+        disableClusteringAtZoom={compact ? 0 : 11}
+        showCoverageOnHover={false}
+        spiderfyOnMaxZoom
+        iconCreateFunction={clusterIcon}
+        chunkedLoading
+      >
       {sorted.map((p) => (
         <Marker
           key={p.id}
@@ -206,6 +231,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
           )}
         </Marker>
       ))}
+      </MarkerClusterGroup>
 
       {/* Midlertidig pin – kun til at se på, ikke til at klikke på */}
       {pending && <Marker position={[pending.lat, pending.lng]} icon={ICONS.pending} interactive={false} keyboard={false} />}

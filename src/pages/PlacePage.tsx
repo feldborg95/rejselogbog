@@ -252,7 +252,13 @@ export default function PlacePage() {
             Billeder <span className="muted">({photos.length})</span>
           </h2>
           <PhotoUploader userId={user.id} placeId={place.id} onUploaded={onUploaded} />
-          <PhotoGallery photos={photos} onChange={setPhotos} />
+          <PhotoGallery
+            photos={photos}
+            onChange={setPhotos}
+            placeId={place.id}
+            coverId={place.cover_photo_id ?? null}
+            onCoverChange={(id) => setPlace((p) => (p ? { ...p, cover_photo_id: id } : p))}
+          />
         </div>
 
         <aside className="place-layout__side">

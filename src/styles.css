@@ -2832,3 +2832,100 @@ h1 {
 .google-stays__date {
   white-space: nowrap;
 }
+
+/* ═══ Klynger af pins ═══ */
+.cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgb(249 115 22 / 0.3), 0 3px 8px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.cluster:hover {
+  transform: scale(1.08);
+}
+.cluster--wish {
+  background: var(--wish);
+  box-shadow: 0 0 0 4px rgb(124 58 237 / 0.3), 0 3px 8px rgb(0 0 0 / 0.3);
+}
+/* Kun for skærmlæsere */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ═══ Arrangér billeder / forsidebillede ═══ */
+.gallery-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.btn--small {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+.gallery__cell {
+  position: relative;
+}
+.gallery__cell .gallery__item {
+  width: 100%;
+}
+.gallery__badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.gallery__badge svg {
+  color: #fcd34d;
+  fill: #fcd34d;
+}
+.gallery__controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+}
+.gallery__controls .icon-btn {
+  width: 34px;
+  height: 34px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.gallery__controls .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.gallery__controls .icon-btn.on {
+  background: #fef3c7;
+  color: #b45309;
+}
+.gallery__controls .icon-btn.on svg {
+  fill: currentColor;
+}
+.gallery--arranging .gallery__item {
+  outline: 2px dashed var(--border-strong);
+  outline-offset: 2px;
+}

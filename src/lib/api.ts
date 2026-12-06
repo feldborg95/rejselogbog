@@ -134,15 +134,27 @@ async function withUrls(photos: Photo[]): Promise<PhotoWithUrl[]> {
 
 // Sørger for, at nye felter altid har en værdi – også hvis databasen endnu
 // ikke er opdateret med schema.sql (så går appen ikke ned med en hvid skærm)
-function normalize<T extends Partial<Place>>(row: T): T & Pick<Place, 'tags' | 'status' | 'rating' | 'trip_id'> {
+function normalize<T extends Partial<Place>>(row: T): T & Pick<Place, 'tags' | 'status' | 'rating' | 'trip_id' | 'cover_photo_id'> {
   return {
     ...row,
     tags: Array.isArray(row.tags) ? row.tags : [],
     status: row.status === 'wishlist' ? 'wishlist' : 'visited',
     rating: row.rating ?? null,
     trip_id: row.trip_id ?? null,
+    cover_photo_id: row.cover_photo_id ?? null,
   };
 }
+
+/**
+ * Er fejlen, at databasen mangler en kolonne? (fx før schema.sql er kørt efter en opdatering)
+ * Så kan vi falde tilbage til den gamle måde i stedet for at vise en fejl.
+ */
+export function isMissingColumn(err: unknown, column: string): boolean {
+  const e = err as { code?: string; message?: string } | null;
+  return Boolean(e && (e.code === '42703' || e.code === 'PGRST204' || /does not exist|could not find/i.test(e.message ?? '')) && (e.message ?? '').includes(column));
+}
+
+const NEEDS_SCHEMA = 'Databasen mangler en opdatering. Kør supabase/schema.sql igen i Supabase (SQL Editor).';
 
 // ─── Profil ──────────────────────────────────────────────────────────────
 export async function getProfile(userId: string): Promise<Profile | null> {
@@ -182,14 +194,30 @@ export async function listPlaces(): Promise<PlaceSummary[]> {
       .limit(1, { referencedTable: 'cover' }),
   ) as unknown as PlaceRow[];
 
-  const coverPaths = rows.map((r) => r.cover[0]?.storage_path).filter((p): p is string => Boolean(p));
+  // Selvvalgte forsidebilleder (cover_photo_id) – ellers det første billede
+  const chosenIds = rows.map((r) => r.cover_photo_id).filter((id): id is string => Boolean(id));
+  const chosen = new Map<string, { storage_path: string; place_id: string }>();
+  if (chosenIds.length) {
+    const { data } = await supabase.from('photos').select('id, storage_path, place_id').in('id', chosenIds);
+    for (const ph of data ?? []) chosen.set(ph.id as string, { storage_path: ph.storage_path as string, place_id: ph.place_id as string });
+  }
+  const coverPath = (r: PlaceRow) => {
+    const c = r.cover_photo_id ? chosen.get(r.cover_photo_id) : undefined;
+    return c && c.place_id === r.id ? c.storage_path : r.cover[0]?.storage_path;
+  };
+
+  const coverPaths = rows.map(coverPath).filter((p): p is string => Boolean(p));
   const urls = coverPaths.length ? await thumbUrls(coverPaths) : new Map<string, string>();
 
-  return rows.map(({ photo_count, cover, ...place }) => ({
-    ...normalize(place),
-    photo_count: photo_count[0]?.count ?? 0,
-    cover_url: cover[0] ? (urls.get(cover[0].storage_path) ?? null) : null,
-  }));
+  return rows.map((row) => {
+    const { photo_count, cover: _cover, ...place } = row;
+    const path = coverPath(row);
+    return {
+      ...normalize(place),
+      photo_count: photo_count[0]?.count ?? 0,
+      cover_url: path ? (urls.get(path) ?? null) : null,
+    };
+  });
 }
 
 export async function getPlace(id: string): Promise<Place> {
@@ -214,17 +242,23 @@ export async function listPlacesWithPhotos(photosPerPlace = 8): Promise<PlaceWit
     photo_count: { count: number }[];
     pics: { id: string; storage_path: string; caption: string | null }[];
   };
-  const rows = check(
-    await supabase
+  const query = (bySortOrder: boolean) => {
+    let q = supabase
       .from('places')
       // Billederne skal have et alias (pics) – ellers rammer sorteringen også optællingen
       .select('*, photo_count:photos(count), pics:photos(id, storage_path, caption)')
       .eq('status', 'visited')
       .order('visited_from', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (bySortOrder) q = q.order('sort_order', { referencedTable: 'pics', ascending: true, nullsFirst: false });
+    return q
+      .order('taken_at', { referencedTable: 'pics', ascending: true, nullsFirst: false })
       .order('created_at', { referencedTable: 'pics', ascending: true })
-      .limit(photosPerPlace, { referencedTable: 'pics' }),
-  ) as unknown as Row[];
+      .limit(photosPerPlace, { referencedTable: 'pics' });
+  };
+  let res = await query(true);
+  if (res.error && isMissingColumn(res.error, 'sort_order')) res = await query(false);
+  const rows = check(res) as unknown as Row[];
 
   const paths = rows.flatMap((r) => r.pics.map((p) => p.storage_path));
   const urls = paths.length ? await thumbUrls(paths) : new Map<string, string>();
@@ -251,15 +285,33 @@ export async function deletePlace(id: string): Promise<void> {
 
 // ─── Billeder ────────────────────────────────────────────────────────────
 export async function listPhotos(placeId: string): Promise<PhotoWithUrl[]> {
-  const rows = check(
-    await supabase.from('photos')
-      .select('*')
-      .eq('place_id', placeId)
-      // I den rækkefølge billederne er taget; billeder uden dato til sidst
-      .order('taken_at', { ascending: true, nullsFirst: false })
-      .order('created_at', { ascending: true }),
-  ) as Photo[];
-  return withUrls(rows);
+  const query = (bySortOrder: boolean) => {
+    let q = supabase.from('photos').select('*').eq('place_id', placeId);
+    // Din egen rækkefølge først; ellers den rækkefølge, billederne er taget i
+    if (bySortOrder) q = q.order('sort_order', { ascending: true, nullsFirst: false });
+    return q.order('taken_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true });
+  };
+  let res = await query(true);
+  if (res.error && isMissingColumn(res.error, 'sort_order')) res = await query(false);
+  return withUrls(check(res) as Photo[]);
+}
+
+/** Vælg (eller fjern) stedets forsidebillede */
+export async function setCoverPhoto(placeId: string, photoId: string | null): Promise<void> {
+  const { error } = await supabase.from('places').update({ cover_photo_id: photoId }).eq('id', placeId);
+  if (error) throw isMissingColumn(error, 'cover_photo_id') ? new Error(NEEDS_SCHEMA) : error;
+}
+
+/** Gem billedernes rækkefølge (kun dem, der har flyttet sig) */
+export async function savePhotoOrder(photos: Pick<Photo, 'id' | 'sort_order'>[]): Promise<void> {
+  const changed = photos.map((p, i) => ({ id: p.id, sort_order: i, before: p.sort_order })).filter((p) => p.before !== p.sort_order);
+  for (let i = 0; i < changed.length; i += 8) {
+    const results = await Promise.all(
+      changed.slice(i, i + 8).map((p) => supabase.from('photos').update({ sort_order: p.sort_order }).eq('id', p.id)),
+    );
+    const failed = results.find((r) => r.error)?.error;
+    if (failed) throw isMissingColumn(failed, 'sort_order') ? new Error(NEEDS_SCHEMA) : failed;
+  }
 }
 
 export type UploadedPhoto = PhotoWithUrl & { meta: PhotoMeta };

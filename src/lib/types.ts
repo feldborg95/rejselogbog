@@ -44,6 +44,8 @@ export interface Place {
   status: PlaceStatus;
   rating: number | null; // 1-5
   tags: string[];
+  /** Selvvalgt forsidebillede (ellers bruges det første) */
+  cover_photo_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -85,6 +87,8 @@ export interface Photo {
   width: number | null;
   height: number | null;
   taken_at: string | null;
+  /** Egen rækkefølge (lavest først) */
+  sort_order?: number | null;
   created_at: string;
 }
 

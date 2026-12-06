@@ -162,6 +162,13 @@ create table if not exists public.photos (
 
 create index if not exists photos_place_idx on public.photos (place_id, created_at);
 
+-- Tilføjet i version 5: forsidebillede og rækkefølge.
+-- cover_photo_id har bevidst ingen fremmednøgle: en ekstra relation mellem places og
+-- photos ville gøre appens forespørgsler tvetydige. Peger den på et slettet billede,
+-- bruges bare det første billede.
+alter table public.places add column if not exists cover_photo_id uuid;
+alter table public.photos add column if not exists sort_order integer;
+
 alter table public.photos enable row level security;
 
 drop policy if exists "Egne billeder" on public.photos;
