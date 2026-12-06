@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Images, MapPin, Star } from 'lucide-react';
+import { Images, MapPin, Play, Star } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import WorldMap from '../components/WorldMap';
+import WorldMap, { type MapFocus } from '../components/WorldMap';
+import CountryPanel from '../components/CountryPanel';
+import { COUNTRY_SELECT_MAX_ZOOM } from '../components/CountryLayer';
+import TravelPlayer, { usePlayback } from '../components/TravelPlayer';
 import PlaceSearch from '../components/PlaceSearch';
 import PlaceForm from '../components/PlaceForm';
 import PlaceCard from '../components/PlaceCard';
@@ -10,7 +13,7 @@ import { CardListSkeleton } from '../components/Skeleton';
 import { createPlace, errorMessage, listPlaces, listTrips } from '../lib/api';
 import { flagEmoji, reverseGeocode, type GeoResult } from '../lib/geocode';
 import { formatPeriod } from '../lib/format';
-import { onThisDay, tagLabel } from '../lib/travel';
+import { chronological, onThisDay, tagLabel } from '../lib/travel';
 import { WORLD_COUNTRIES } from '../lib/continents';
 import { useAccount } from '../lib/account';
 import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
@@ -43,7 +46,10 @@ export default function MapPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<PlaceInput | null>(null);
-  const [focus, setFocus] = useState<{ id?: string; lat: number; lng: number } | null>(null);
+  const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [country, setCountry] = useState<{ code: string; lat: number; lng: number } | null>(null);
+  const [fitKey, setFitKey] = useState(0);
+  const [zoom, setZoom] = useState(2);
   const [locating, setLocating] = useState(false);
 
   // Filtre
@@ -100,6 +106,39 @@ export default function MapPage() {
 
   const badges = useBadges(places, trips);
 
+  // Afspil dine rejser: kun steder med dato, i den rækkefølge du har rejst
+  const stops = useMemo(() => chronological(visited.filter((p) => p.visited_from)), [visited]);
+  const playback = usePlayback(stops);
+  const playing = playback.open;
+  const playFocus = useMemo<MapFocus | null>(() => {
+    const cur = playback.current;
+    if (!cur) return null;
+    const prev = playback.revealed[playback.revealed.length - 2];
+    return {
+      id: cur.id,
+      lat: cur.lat,
+      lng: cur.lng,
+      maxZoom: 6,
+      bounds: prev ? [[prev.lat, prev.lng], [cur.lat, cur.lng]] : undefined,
+    };
+  }, [playback.current, playback.revealed]);
+
+  function startPlayback() {
+    setCountry(null);
+    setDraft(null);
+    playback.start();
+  }
+
+  const closePlayback = playback.close;
+  const stopPlayback = useCallback(() => {
+    closePlayback();
+    setFocus(null);
+    setFitKey((k) => k + 1); // zoom ud til alle steder igen
+  }, [closePlayback]);
+
+  const selectCountry = useCallback((code: string, lat: number, lng: number) => setCountry({ code, lat, lng }), []);
+  const closeCountry = useCallback(() => setCountry(null), []);
+
   function resetFilters() {
     setView('all');
     setTags([]);
@@ -144,9 +183,51 @@ export default function MapPage() {
   return (
     <div className="map-page">
       <section className="map-page__map">
-        <WorldMap places={visible} countryPlaces={all} trips={trips} onMapClick={onMapClick} pending={draft} focus={focus} />
-        <div className="map-page__hint">{locating ? t("Finder stedet…") : t("Klik på kortet for at sætte en pin")}</div>
-        <div className="map-legend">
+        <WorldMap
+          places={playing ? playback.revealed : visible}
+          countryPlaces={playing ? playback.revealed : all}
+          trail={playing ? playback.revealed : undefined}
+          trips={trips}
+          onMapClick={playing ? undefined : onMapClick}
+          onCountrySelect={playing ? undefined : selectCountry}
+          selectedCountry={country?.code}
+          pending={draft}
+          focus={playing ? playFocus : focus}
+          fitKey={fitKey}
+          onZoomChange={setZoom}
+          hideControls={playing}
+          extraControls={
+            stops.length >= 2 && (
+              <button className="map-controls__toggle map-controls__play" onClick={startPlayback}>
+                <Play size={15} aria-hidden="true" /> {t('Afspil dine rejser')}
+              </button>
+            )
+          }
+        />
+        {!playing && !country && (
+          <div className="map-page__hint">
+            {locating
+              ? t("Finder stedet…")
+              : stats.countries > 0 && zoom <= COUNTRY_SELECT_MAX_ZOOM
+                ? t('Klik på et farvet land for at se dine minder derfra')
+                : t("Klik på kortet for at sætte en pin")}
+          </div>
+        )}
+        {playing && <TravelPlayer playback={{ ...playback, close: stopPlayback }} skipHome={settings.countHomeCountry ? null : (profile?.home_country_code ?? null)} />}
+        {country && !playing && (
+          <CountryPanel
+            code={country.code}
+            places={all}
+            trips={trips}
+            onClose={closeCountry}
+            onPin={() => {
+              setCountry(null);
+              void onMapClick(country.lat, country.lng);
+            }}
+            onZoom={(bounds) => setFocus({ lat: country.lat, lng: country.lng, bounds, maxZoom: 9 })}
+          />
+        )}
+        {!playing && !country && <div className="map-legend">
           {stats.countries > 0 && (
             <span className="map-legend__world" title={t("{0} af {1} lande", { 0: stats.countries, 1: WORLD_COUNTRIES })}>
               🌍 <strong>{((stats.countries / WORLD_COUNTRIES) * 100).toLocaleString(locale(), { maximumFractionDigits: 1 })} %</strong> {t("af verden")}
@@ -163,7 +244,7 @@ export default function MapPage() {
               <i className="line" /> {t("Rejserute")}
             </span>
           )}
-        </div>
+        </div>}
       </section>
 
       <aside className="sidebar">

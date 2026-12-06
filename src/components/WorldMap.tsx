@@ -1,6 +1,6 @@
 /// <reference types="leaflet.markercluster" />
-import { useEffect, useMemo, useRef } from 'react';
-import { Map as MapIcon, Palette, Satellite } from 'lucide-react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Camera, Map as MapIcon, Palette, Satellite } from 'lucide-react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -11,6 +11,7 @@ import type { PlaceSummary } from '../lib/types';
 import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { chronological, formatKm, routeKm } from '../lib/travel';
+import { arcPath, type Point } from '../lib/arc';
 import StarRating from './StarRating';
 import CountryLayer from './CountryLayer';
 import { setPrefs, usePrefs, useResolvedTheme } from '../lib/prefs';
@@ -29,18 +30,54 @@ function pinIcon(variant: 'place' | 'pending' | 'active' | 'wish') {
 
 const ICONS = { place: pinIcon('place'), pending: pinIcon('pending'), active: pinIcon('active'), wish: pinIcon('wish') };
 
+const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Ikon med forsidebilledet, så kortet bliver et fotoalbum. Billedets adresse huskes til klyngerne. */
+interface PhotoIconOptions extends L.DivIconOptions {
+  cover?: string;
+}
+const photoIcons = new Map<string, L.DivIcon>();
+function photoIcon(url: string, active: boolean): L.DivIcon {
+  const key = `${active ? 1 : 0}${url}`;
+  let icon = photoIcons.get(key);
+  if (!icon) {
+    if (photoIcons.size > 500) photoIcons.clear(); // adresserne udløber og skifter – hold cachen lille
+    const options: PhotoIconOptions = {
+      className: `photo-pin${active ? ' photo-pin--active' : ''}`,
+      html: `<span class="photo-pin__frame"><img src="${escapeAttr(url)}" alt="" crossorigin="anonymous" draggable="false"></span>`,
+      iconSize: [48, 56],
+      iconAnchor: [24, 56],
+      popupAnchor: [0, -52],
+      cover: url,
+    };
+    icon = L.divIcon(options);
+    photoIcons.set(key, icon);
+  }
+  return icon;
+}
+
 // Farver til rejseruter – hver rejse får sin egen
 const ROUTE_COLORS = ['#0f766e', '#2563eb', '#c026d3', '#d97706', '#dc2626', '#4f46e5', '#059669'];
 
-/** Klynge-ikon: antal steder; lilla hvis det kun er ønsker */
+/** Klynge-ikon: antal steder (med et af billederne, hvis der er nogen); lilla hvis det kun er ønsker */
 function clusterIcon(cluster: L.MarkerCluster) {
   const markers = cluster.getAllChildMarkers();
   const n = markers.length;
-  const allWishes = markers.every((m) => String((m.options.icon as L.DivIcon | undefined)?.options.className ?? '').includes('pin--wish'));
+  const options = markers.map((m) => (m.options.icon?.options ?? {}) as PhotoIconOptions);
+  const allWishes = options.every((o) => String(o.className ?? '').includes('pin--wish'));
+  const cover = options.find((o) => o.cover)?.cover;
+  const label = `<span class="sr-only">${t('{0} steder – klik for at zoome ind', { 0: n })}</span>`;
+  if (cover) {
+    return L.divIcon({
+      className: 'cluster cluster--photo',
+      html: `<img src="${escapeAttr(cover)}" alt="" crossorigin="anonymous" draggable="false"><span class="cluster__count" aria-hidden="true">${n}</span>${label}`,
+      iconSize: [56, 56],
+    });
+  }
   const size = n < 10 ? 38 : n < 50 ? 46 : 54;
   return L.divIcon({
     className: `cluster${allWishes ? ' cluster--wish' : ''}`,
-    html: `<span aria-hidden="true">${n}</span><span class="sr-only">${t('{0} steder – klik for at zoome ind', { 0: n })}</span>`,
+    html: `<span aria-hidden="true">${n}</span>${label}`,
     iconSize: [size, size],
   });
 }
@@ -50,20 +87,55 @@ export interface TripRef {
   name: string;
 }
 
+export interface MapFocus {
+  id?: string;
+  lat: number;
+  lng: number;
+  /** Zoom ind på et område i stedet for et punkt */
+  bounds?: [number, number][];
+  /** Højeste zoom ved flyvning (standard 6 for et punkt, 8 for et område) */
+  maxZoom?: number;
+}
+
 interface Props {
   places: PlaceSummary[];
   /** Klik på et tomt sted på kortet */
   onMapClick?: (lat: number, lng: number) => void;
   /** Midlertidig pin for et sted, der er ved at blive oprettet */
   pending?: { lat: number; lng: number } | null;
-  /** Sted, kortet skal flyve hen til */
-  focus?: { id?: string; lat: number; lng: number } | null;
+  /** Sted eller område, kortet skal flyve hen til */
+  focus?: MapFocus | null;
   /** Kompakt kort uden popups, fx på et steds side */
   compact?: boolean;
   /** Rejser – steder med samme rejse forbindes med en rute */
   trips?: TripRef[];
   /** Steder, hvis lande skal farves (standard: places). Så filtre ikke "affarver" lande. */
   countryPlaces?: PlaceSummary[];
+  /** Et rejsespor gennem stederne i rækkefølge (bruges, når rejserne afspilles) – erstatter rejseruterne */
+  trail?: PlaceSummary[];
+  /** Klik på et farvet land */
+  onCountrySelect?: (code: string, lat: number, lng: number) => void;
+  selectedCountry?: string | null;
+  /** Ekstra knapper ved kortets knapper */
+  extraControls?: ReactNode;
+  hideControls?: boolean;
+  /** Skift værdien for at zoome ud til alle steder igen */
+  fitKey?: number;
+  onZoomChange?: (zoom: number) => void;
+}
+
+function ZoomWatcher({ onChange }: { onChange: (zoom: number) => void }) {
+  const map = useMap();
+  // Egen, stabil lytter – så den ikke er midlertidigt fjernet, når andre effekter flytter kortet
+  useEffect(() => {
+    const update = () => onChange(map.getZoom());
+    update();
+    map.on('zoomend moveend', update);
+    return () => {
+      map.off('zoomend moveend', update);
+    };
+  }, [map, onChange]);
+  return null;
 }
 
 function ClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
@@ -76,30 +148,77 @@ function ClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void
   return null;
 }
 
-function FitToPlaces({ places, compact }: { places: PlaceSummary[]; compact?: boolean }) {
+function FitToPlaces({ places, compact, fitKey = 0 }: { places: PlaceSummary[]; compact?: boolean; fitKey?: number }) {
   const map = useMap();
-  const fitted = useRef(false);
+  const fitted = useRef<number | null>(null);
   useEffect(() => {
-    if (fitted.current || places.length === 0) return;
-    fitted.current = true;
+    if (fitted.current === fitKey || places.length === 0) return;
+    const first = fitted.current === null;
+    fitted.current = fitKey;
     if (places.length === 1) {
-      map.setView([places[0].lat, places[0].lng], compact ? 9 : 5);
+      map.setView([places[0].lat, places[0].lng], compact ? 9 : 5, { animate: !first });
     } else {
-      map.fitBounds(L.latLngBounds(places.map((p) => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 8 });
+      map.fitBounds(L.latLngBounds(places.map((p) => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 8, animate: !first });
     }
-  }, [map, places, compact]);
+  }, [map, places, compact, fitKey]);
   return null;
 }
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function FlyTo({ focus }: { focus: Props['focus'] }) {
   const map = useMap();
   useEffect(() => {
-    if (focus) map.flyTo([focus.lat, focus.lng], Math.max(map.getZoom(), 6), { duration: 0.8 });
+    if (!focus) return;
+    const animate = !reducedMotion();
+    if (focus.bounds && focus.bounds.length > 1) {
+      const b = L.latLngBounds(focus.bounds);
+      const opts = { padding: [60, 60] as [number, number], maxZoom: focus.maxZoom ?? 8 };
+      if (animate) map.flyToBounds(b, { ...opts, duration: 1 });
+      else map.fitBounds(b, { ...opts, animate: false });
+    } else {
+      const zoom = focus.maxZoom ?? Math.max(map.getZoom(), 6);
+      if (animate) map.flyTo([focus.lat, focus.lng], zoom, { duration: 0.8 });
+      else map.setView([focus.lat, focus.lng], zoom, { animate: false });
+    }
   }, [map, focus]);
   return null;
 }
 
-export default function WorldMap({ places, onMapClick, pending, focus, compact, trips = [], countryPlaces }: Props) {
+/** En bue med prikker, der bevæger sig i rejsens retning */
+function FlowLine({ points, color, weight = 3, children, faint }: { points: Point[]; color: string; weight?: number; children?: ReactNode; faint?: boolean }) {
+  return (
+    <>
+      <Polyline positions={points} pathOptions={{ color, weight: weight + 1, opacity: faint ? 0.25 : 0.4, lineCap: 'round' }}>
+        {children}
+      </Polyline>
+      {!faint && (
+        <Polyline
+          positions={points}
+          interactive={false}
+          pathOptions={{ color, weight: weight + 1, opacity: 0.95, dashArray: '1 13', lineCap: 'round', className: 'route-flow' }}
+        />
+      )}
+    </>
+  );
+}
+
+export default function WorldMap({
+  places,
+  onMapClick,
+  pending,
+  focus,
+  compact,
+  trips = [],
+  countryPlaces,
+  trail,
+  onCountrySelect,
+  selectedCountry,
+  extraControls,
+  hideControls,
+  fitKey,
+  onZoomChange,
+}: Props) {
   const prefs = usePrefs();
   const theme = useResolvedTheme();
   const satellite = prefs.base === 'satellite';
@@ -124,6 +243,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
   );
 
   const routes = useMemo(() => {
+    if (trail) return [];
     const byTrip = new Map<string, PlaceSummary[]>();
     for (const p of places) {
       if (!p.trip_id || p.status !== 'visited') continue;
@@ -135,13 +255,26 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         const ordered = chronological(list);
         return {
           tripId,
-          name: trips.find((t) => t.id === tripId)?.name ?? t('Rejse'),
+          name: trips.find((tr) => tr.id === tripId)?.name ?? t('Rejse'),
           color: ROUTE_COLORS[i % ROUTE_COLORS.length],
-          points: ordered.map((p) => [p.lat, p.lng] as [number, number]),
+          points: arcPath(ordered),
           km: routeKm(ordered),
         };
       });
-  }, [places, trips]);
+  }, [places, trips, trail]);
+
+  // Rejsesporet: alle tidligere strækninger svagt, den seneste med bevægelse
+  const trailLines = useMemo(() => {
+    if (!trail || trail.length < 2) return null;
+    return { past: arcPath(trail.slice(0, -1)), latest: arcPath(trail.slice(-2)) };
+  }, [trail]);
+
+  function iconFor(p: PlaceSummary) {
+    const active = p.id === focus?.id;
+    if (p.status === 'wishlist') return active ? ICONS.active : ICONS.wish;
+    if (prefs.photoPins && p.cover_url) return photoIcon(p.cover_url, active);
+    return active ? ICONS.active : ICONS.place;
+  }
 
   return (
     <div className={`map-wrap${theme === 'dark' && !satellite ? ' map-wrap--dark' : ''}`}>
@@ -180,22 +313,33 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
           maxZoom={19}
         />
       )}
-      {prefs.countries && <CountryLayer visited={countries.visited} wishes={countries.wishes} satellite={satellite} />}
-      <FitToPlaces places={places} compact={compact} />
+      {prefs.countries && (
+        <CountryLayer
+          visited={countries.visited}
+          wishes={countries.wishes}
+          satellite={satellite}
+          onSelect={onCountrySelect}
+          selected={selectedCountry ?? null}
+        />
+      )}
+      <FitToPlaces places={places} compact={compact} fitKey={fitKey} />
       <FlyTo focus={focus} />
       {onMapClick && <ClickHandler onClick={onMapClick} />}
+      {onZoomChange && <ZoomWatcher onChange={onZoomChange} />}
 
       {routes.map((r) => (
-        <Polyline
-          key={r.tripId}
-          positions={r.points}
-          pathOptions={{ color: r.color, weight: 3, opacity: 0.8, dashArray: '8 6' }}
-        >
+        <FlowLine key={r.tripId} points={r.points} color={r.color}>
           <Tooltip sticky>
             🧳 {r.name} · {formatKm(r.km)}
           </Tooltip>
-        </Polyline>
+        </FlowLine>
       ))}
+      {trailLines && (
+        <>
+          {trailLines.past.length > 1 && <FlowLine points={trailLines.past} color="#0f766e" faint />}
+          <FlowLine key={trail!.length} points={trailLines.latest} color="#0f766e" weight={4} />
+        </>
+      )}
 
       <MarkerClusterGroup
         // Pins tæt på hinanden samles, så kortet ikke drukner i pins
@@ -210,7 +354,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         <Marker
           key={p.id}
           position={[p.lat, p.lng]}
-          icon={p.id === focus?.id ? ICONS.active : p.status === 'wishlist' ? ICONS.wish : ICONS.place}
+          icon={iconFor(p)}
           title={p.status === 'wishlist' ? t("Ønske: {0}", { 0: p.name }) : p.name}
         >
           {!compact && (
@@ -237,8 +381,9 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
       {/* Midlertidig pin – kun til at se på, ikke til at klikke på */}
       {pending && <Marker position={[pending.lat, pending.lng]} icon={ICONS.pending} interactive={false} keyboard={false} />}
     </MapContainer>
-      {!compact && (
+      {!compact && !hideControls && (
         <div className="map-controls">
+          {extraControls}
           <div className="map-controls__group" role="radiogroup" aria-label={t("Korttype")}>
             <button role="radio" aria-checked={!satellite} className={!satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'map' })}>
               <MapIcon size={15} aria-hidden="true" /> {t("Kort")}
@@ -254,6 +399,14 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
             title={t("Farv de lande, du har besøgt")}
           >
             <Palette size={15} aria-hidden="true" /> {t("Farv lande")}
+          </button>
+          <button
+            className={`map-controls__toggle${prefs.photoPins ? ' on' : ''}`}
+            aria-pressed={prefs.photoPins}
+            onClick={() => setPrefs({ photoPins: !prefs.photoPins })}
+            title={t("Vis forsidebilledet som pin")}
+          >
+            <Camera size={15} aria-hidden="true" /> {t("Billedpins")}
           </button>
         </div>
       )}

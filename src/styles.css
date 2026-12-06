@@ -3481,3 +3481,342 @@ h1 {
     display: none;
   }
 }
+
+/* ═══ Billedpins ═══ */
+.photo-pin {
+  /* Leaflet placerer ikonet med transform – animationer ligger derfor på rammen */
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
+}
+.photo-pin__frame {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--accent);
+  transform-origin: 50% 116%;
+  transition: transform 0.15s;
+  animation: pin-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.photo-pin__frame::after {
+  /* Den lille spids, der peger på stedet */
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 7px solid #fff;
+}
+/* Leaflet sætter width: auto på billeder i markører – derfor den høje specificitet */
+.leaflet-container .leaflet-marker-pane .photo-pin__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.photo-pin:hover .photo-pin__frame,
+.photo-pin--active .photo-pin__frame {
+  transform: scale(1.18);
+}
+.photo-pin--active .photo-pin__frame {
+  border-color: var(--primary);
+}
+.photo-pin--active .photo-pin__frame::after {
+  border-top-color: var(--primary);
+}
+@keyframes pin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.6);
+  }
+}
+.cluster--photo {
+  background: #fff;
+  overflow: visible;
+}
+.leaflet-container .leaflet-marker-pane .cluster--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.cluster__count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.78rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+}
+
+/* ═══ Buede ruter med prikker i bevægelse ═══ */
+.route-flow {
+  animation: route-flow 1.1s linear infinite;
+}
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+/* ═══ Landepanel ═══ */
+.country-panel {
+  position: absolute;
+  z-index: 600;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: min(340px, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.22);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  animation: panel-in 0.25s ease-out both;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.country-panel__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+.country-panel__head > div {
+  flex: 1;
+  min-width: 0;
+}
+.country-panel__head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  outline: none;
+}
+.country-panel__head p {
+  margin: 0.1rem 0 0;
+}
+.country-panel__flag {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+.country-panel__dates {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+}
+.country-panel__dates dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.country-panel__dates dd {
+  margin: 0;
+  font-weight: 600;
+}
+.country-panel__photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.country-panel__photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  transition: transform 0.15s;
+}
+.country-panel__photos a:hover img {
+  transform: scale(1.04);
+}
+.country-panel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.country-panel__list a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  padding: 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+.country-panel__list a:hover strong {
+  color: var(--primary);
+}
+.country-panel__list strong {
+  flex: 1;
+}
+.country-panel__trips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+.country-panel__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* ═══ Afspil dine rejser ═══ */
+.map-controls .map-controls__play {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+.map-controls .map-controls__play:hover {
+  background: var(--primary-dark);
+}
+.player {
+  position: absolute;
+  z-index: 600;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 1.5rem));
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.28);
+  padding: 0.8rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  animation: player-in 0.3s ease-out both;
+}
+@keyframes player-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20px);
+  }
+}
+.player__now {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.player__img {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  animation: pin-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.player__img--flag {
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: var(--primary-softer);
+}
+.player__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.player__text strong {
+  font-size: 1.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player__date {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+.player__close {
+  align-self: flex-start;
+}
+.player__stats {
+  display: flex;
+  gap: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.player__stats strong {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.player__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.player__btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.player__btn:hover {
+  border-color: var(--primary);
+}
+.player__btn--main {
+  width: 42px;
+  height: 42px;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.player__range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+}
+.player__count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5em;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-flow,
+  .photo-pin__frame,
+  .country-panel,
+  .player,
+  .player__img {
+    animation: none;
+  }
+}
+[data-theme='dark'] .map-controls .map-controls__play,
+[data-theme='dark'] .map-controls .map-controls__play:hover,
+[data-theme='dark'] .player__btn--main {
+  color: #04201d;
+}

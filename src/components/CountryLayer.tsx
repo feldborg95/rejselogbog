@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GeoJSON } from 'react-leaflet';
+import { GeoJSON, useMap } from 'react-leaflet';
 import type { Feature, FeatureCollection, Geometry, MultiPolygon } from 'geojson';
-import type { PathOptions } from 'leaflet';
+import L, { type PathOptions } from 'leaflet';
 import { countryName } from '../lib/countries';
 import { flagEmoji } from '../lib/geocode';
 import { plural } from '../lib/format';
 import { t } from '../i18n';
+
+/** Lande kan kun vælges, når man har zoomet ud – tættere på sætter et klik en pin som før */
+export const COUNTRY_SELECT_MAX_ZOOM = 4;
 
 type CountryFeature = Feature<MultiPolygon, { c: string }>;
 
@@ -31,10 +34,14 @@ interface Props {
   /** Lande kun på ønskelisten */
   wishes: Set<string>;
   satellite: boolean;
+  /** Klik på et land (stopper klikket, så der ikke også sættes en pin) */
+  onSelect?: (code: string, lat: number, lng: number) => void;
+  selected?: string | null;
 }
 
-export default function CountryLayer({ visited, wishes, satellite }: Props) {
+export default function CountryLayer({ visited, wishes, satellite, onSelect, selected = null }: Props) {
   const [features, setFeatures] = useState<CountryFeature[] | null>(null);
+  const map = useMap();
 
   useEffect(() => {
     let alive = true;
@@ -57,14 +64,16 @@ export default function CountryLayer({ visited, wishes, satellite }: Props) {
   if (!data || data.features.length === 0) return null;
 
   const style = (f?: Feature<Geometry, { c: string }>): PathOptions => {
-    const isVisited = f ? visited.has(f.properties.c) : false;
-    return isVisited
+    const code = f?.properties.c;
+    const isVisited = code ? visited.has(code) : false;
+    const base: PathOptions = isVisited
       ? { color: '#0d9488', weight: 1.2, fillColor: '#14b8a6', fillOpacity: satellite ? 0.35 : 0.3 }
       : { color: '#7c3aed', weight: 1, dashArray: '4 4', fillColor: '#8b5cf6', fillOpacity: satellite ? 0.22 : 0.12 };
+    return code && code === selected ? { ...base, weight: 3, dashArray: undefined, fillOpacity: (base.fillOpacity ?? 0.3) + 0.2 } : base;
   };
 
   // GeoJSON-laget opdaterer ikke selv sine data, så key tvinger en ny tegning ved ændringer
-  const key = [...visited.entries()].map(([c, n]) => c + n).join() + '|' + [...wishes].join() + satellite;
+  const key = [...visited.entries()].map(([c, n]) => c + n).join() + '|' + [...wishes].join() + satellite + selected + Boolean(onSelect);
 
   return (
     <GeoJSON
@@ -78,6 +87,21 @@ export default function CountryLayer({ visited, wishes, satellite }: Props) {
           `${flagEmoji(code)} ${countryName(code)}<br><small>${n ? plural(n, 'besøgt sted', 'besøgte steder') : t('⭐ På ønskelisten')}</small>`,
           { sticky: true, className: 'country-tooltip' },
         );
+        if (!onSelect) return;
+        const path = layer as L.Path;
+        layer.on({
+          click(e: L.LeafletMouseEvent) {
+            if (map.getZoom() > COUNTRY_SELECT_MAX_ZOOM) return; // lad klikket sætte en pin
+            L.DomEvent.stopPropagation(e);
+            onSelect(code, e.latlng.lat, e.latlng.wrap().lng);
+          },
+          mouseover() {
+            if (code !== selected && map.getZoom() <= COUNTRY_SELECT_MAX_ZOOM) path.setStyle({ fillOpacity: ((path.options.fillOpacity as number) ?? 0.3) + 0.15 });
+          },
+          mouseout() {
+            path.setStyle(style(feature as CountryFeature));
+          },
+        });
       }}
     />
   );
