@@ -4,17 +4,18 @@ import { PageTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
 import StarRating from '../components/StarRating';
 import { CardListSkeleton } from '../components/Skeleton';
-import { errorMessage, listPlacesWithPhotos, listTrips } from '../lib/api';
+import { errorMessage, listJournal, listPlacesWithPhotos, listTrips } from '../lib/api';
 import { flagEmoji } from '../lib/geocode';
-import { formatPeriod, nights, plural } from '../lib/format';
+import { formatDay, formatPeriod, nights, plural } from '../lib/format';
 import { tagLabel } from '../lib/travel';
-import type { PlaceWithPhotos, Trip } from '../lib/types';
+import type { JournalEntry, PlaceWithPhotos, Trip } from '../lib/types';
 import { t } from '../i18n';
 
 export default function TimelinePage() {
   const [places, setPlaces] = useState<PlaceWithPhotos[] | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [journal, setJournal] = useState<Map<string, JournalEntry[]>>(new Map());
 
   useEffect(() => {
     Promise.all([listPlacesWithPhotos(), listTrips()])
@@ -23,6 +24,14 @@ export default function TimelinePage() {
         setTrips(t);
       })
       .catch((err) => setError(errorMessage(err)));
+    // Dagbogen hentes ved siden af – tidslinjen vises også uden
+    listJournal()
+      .then((entries) => {
+        const map = new Map<string, JournalEntry[]>();
+        for (const e of entries) map.set(e.place_id, [...(map.get(e.place_id) ?? []), e]);
+        setJournal(map);
+      })
+      .catch(() => undefined);
   }, []);
 
   // Grupér pr. år (nyeste først). Steder uden dato samles til sidst.
@@ -116,6 +125,16 @@ export default function TimelinePage() {
                         ))}
                       </div>
                       {p.notes && <p className="timeline__notes">{p.notes}</p>}
+                      {(journal.get(p.id) ?? []).length > 0 && (
+                        <ul className="timeline__journal">
+                          {journal.get(p.id)!.map((e) => (
+                            <li key={e.id}>
+                              <span className="timeline__journal-day">{formatDay(e.entry_date)}</span>
+                              <span>{e.body}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {p.photos.length > 0 && (
                         <div className="timeline__photos">
                           {p.photos.map((ph) => (

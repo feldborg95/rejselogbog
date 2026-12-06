@@ -20,6 +20,10 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **App på telefonen**: kan installeres på hjemmeskærmen (Profil → App) og viser dine senest hentede steder, noter og billeder uden net
 - **Profil og indstillinger**: emoji-profilbillede, hjemland, tema, korttype, billedkvalitet og privatlivsvalg (fx slå automatiske stednavne-opslag fra)
 - **Dine data er dine**: gendan fra backup (uden dubletter), download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
+- **Dagbog pr. dag**: skriv et par linjer om hver dag på et sted – dagens billeder vises ved siden af. Rejsen samler det hele "dag for dag", og dagbogen ses også på tidslinjen og i søgningen
+- **Rejsefilm**: en flot fuldskærmsfilm af en rejse eller et helt år – kortet flyver fra stop til stop, billederne glider langsomt ind, og dagbogen fortæller undervejs
+- **Rejsekalender**: dine rejsedage farvet ind år for år, længste tur, travleste måned og hvornår på året du rejser
+- **Hvor nu?**: forslag til næste rejse ud fra milepæle, lande du mangler i en region, ønsker tæt på steder du kender og nye verdensdele – beregnet på din enhed
 - **Afspil dine rejser**: tryk ▶ på kortet, og se dine steder dukke op ét for ét i den rækkefølge, du har rejst – med rejsespor, dato og tællere for lande, steder og km. Spol med skyderen og vælg hastighed
 - **Billedpins og flyruter**: steder med billeder vises med forsidebilledet som pin (kan slås fra), og rejseruter tegnes som buer med prikker, der bevæger sig i rejsens retning
 - **Klik på et land** (når du har zoomet ud): se dine steder, billeder, nætter og første/seneste besøg i landet – og sæt en ny pin derfra

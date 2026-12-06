@@ -9,6 +9,7 @@ import PhotoUploader from '../components/PhotoUploader';
 import PhotoGallery from '../components/PhotoGallery';
 import WorldMap from '../components/WorldMap';
 import StarRating from '../components/StarRating';
+import Journal from '../components/Journal';
 import { deletePlace, errorMessage, getPlace, getTrip, listPhotos, patchPlace, updatePlace, type UploadedPhoto } from '../lib/api';
 import { dayRange } from '../lib/exif';
 import { distanceKm } from '../lib/travel';
@@ -247,6 +248,8 @@ export default function PlacePage() {
                 : t("✏️ Skriv lidt om turen – hvad oplevede du, hvor boede du, hvad skal du huske?")}
             </button>
           )}
+
+          {!wish && <Journal place={place} photos={photos} />}
 
           <h2 className="section-title">
             {t("Billeder")} <span className="muted">({photos.length})</span>

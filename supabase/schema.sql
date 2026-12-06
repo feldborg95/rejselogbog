@@ -180,6 +180,36 @@ create policy "Egne billeder" on public.photos
   );
 
 -- ─────────────────────────────────────────────────────────────
+-- Dagbog: korte indlæg for hver dag på et sted (tilføjet i version 7)
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.journal_entries (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  place_id    uuid not null references public.places (id) on delete cascade,
+  entry_date  date not null,
+  body        text not null check (char_length(body) between 1 and 10000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists journal_place_idx on public.journal_entries (place_id, entry_date);
+create index if not exists journal_user_idx on public.journal_entries (user_id, entry_date);
+
+drop trigger if exists journal_touch on public.journal_entries;
+create trigger journal_touch before update on public.journal_entries
+  for each row execute function public.touch_updated_at();
+
+alter table public.journal_entries enable row level security;
+
+drop policy if exists "Egne dagbogsindlæg" on public.journal_entries;
+create policy "Egne dagbogsindlæg" on public.journal_entries
+  for all using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.places p where p.id = place_id and p.user_id = auth.uid())
+  );
+
+-- ─────────────────────────────────────────────────────────────
 -- Adgang for indloggede brugere. Nyere Supabase-projekter giver ikke selv
 -- adgang til nye tabeller, så det gøres eksplicit her. Hvilke rækker man må
 -- se, styres stadig af reglerne (RLS) ovenfor. Ikke-indloggede får ingen adgang.
@@ -189,6 +219,7 @@ grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.trips to authenticated;
 grant select, insert, update, delete on public.places to authenticated;
 grant select, insert, update, delete on public.photos to authenticated;
+grant select, insert, update, delete on public.journal_entries to authenticated;
 
 -- ─────────────────────────────────────────────────────────────
 -- Storage: privat bucket. Filer ligger som <user_id>/<place_id>/<fil>

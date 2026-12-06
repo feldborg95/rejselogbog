@@ -19,6 +19,7 @@ import { useAccount } from '../lib/account';
 import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
 import { locale, t } from '../i18n';
 import { BadgeCelebration, useBadges } from '../components/Badges';
+import WhereNext from '../components/WhereNext';
 
 type View = 'all' | 'visited' | 'wishlist';
 
@@ -280,6 +281,10 @@ export default function MapPage() {
               </Link>
             ))}
           </div>
+        )}
+
+        {visited.length > 0 && (
+          <WhereNext places={all} badges={badges} skipHome={settings.countHomeCountry ? null : (profile?.home_country_code ?? null)} compact />
         )}
 
         <div className="stats">

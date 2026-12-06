@@ -15,6 +15,8 @@ import type { PlaceSummary, Trip } from '../lib/types';
 import { useAccount } from '../lib/account';
 import { locale, t } from '../i18n';
 import { BadgeCelebration, BadgeGrid, useBadges } from '../components/Badges';
+import TravelCalendar from '../components/TravelCalendar';
+import WhereNext from '../components/WhereNext';
 
 export default function StatsPage() {
   const [places, setPlaces] = useState<PlaceSummary[] | null>(null);
@@ -198,6 +200,7 @@ export default function StatsPage() {
         <BadgeGrid badges={badges} />
       </section>
       <BadgeCelebration badges={badges} />
+      <WhereNext places={allPlaces ?? places} badges={badges} skipHome={skipHome} />
 
       {s.memories.length > 0 && (
         <section className="card memory memory--stats">
@@ -277,6 +280,8 @@ export default function StatsPage() {
           </div>
         </section>
       )}
+
+      <TravelCalendar places={places} />
 
       <div className="stat-columns">
         {s.topCountries.length > 0 && (

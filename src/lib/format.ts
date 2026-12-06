@@ -36,3 +36,10 @@ export function nights(from: string | null, to: string | null): number | null {
 export function plural(n: number, one: string, many: string) {
   return `${n.toLocaleString(locale())} ${t(n === 1 ? one : many)}`;
 }
+
+const dayFmt = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "fredag 2. maj" */
+export function formatDay(d: string): string {
+  return dayFmt.format(parse(d));
+}

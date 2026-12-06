@@ -27,6 +27,8 @@ describe.skipIf(!hasDb)('sikkerhed (RLS) mellem brugere', () => {
     expect(up.error).toBeNull();
     const photo = await a.client.from('photos').insert({ place_id: placeId, storage_path: path }).select().single();
     expect(photo.error).toBeNull();
+    const entry = await a.client.from('journal_entries').insert({ place_id: placeId, entry_date: '2024-12-02', body: 'Pastéis!' }).select().single();
+    expect(entry.error).toBeNull();
   });
 
   afterAll(async () => {
@@ -35,7 +37,7 @@ describe.skipIf(!hasDb)('sikkerhed (RLS) mellem brugere', () => {
   });
 
   it('en anden bruger kan ikke se stedet, rejsen, billedet eller profilen', async () => {
-    for (const table of ['places', 'trips', 'photos']) {
+    for (const table of ['places', 'trips', 'photos', 'journal_entries']) {
       const { data, error } = await b.client.from(table).select('id');
       expect(error).toBeNull();
       expect(data).toEqual([]);
@@ -54,6 +56,23 @@ describe.skipIf(!hasDb)('sikkerhed (RLS) mellem brugere', () => {
   it('en anden bruger kan ikke lægge sine steder i en andens rejse', async () => {
     const { error } = await b.client.from('places').insert(placeInput('Snyd', { trip_id: tripId }));
     expect(error).not.toBeNull();
+  });
+
+  it('dagbogen: en anden bruger kan hverken skrive i, ændre eller slette en andens', async () => {
+    const insert = await b.client.from('journal_entries').insert({ place_id: placeId, entry_date: '2024-12-03', body: 'Snyd' });
+    expect(insert.error).not.toBeNull();
+    await b.client.from('journal_entries').update({ body: 'Hacket' }).eq('place_id', placeId);
+    await b.client.from('journal_entries').delete().eq('place_id', placeId);
+    const { data } = await a.client.from('journal_entries').select('body').eq('place_id', placeId);
+    expect(data).toEqual([{ body: 'Pastéis!' }]);
+  });
+
+  it('dagbogsindlæg slettes sammen med stedet', async () => {
+    const tmp = await a.client.from('places').insert(placeInput('Midlertidig')).select().single();
+    await a.client.from('journal_entries').insert({ place_id: tmp.data!.id, entry_date: '2024-01-01', body: 'x' });
+    await a.client.from('places').delete().eq('id', tmp.data!.id);
+    const { data } = await a.client.from('journal_entries').select('id').eq('place_id', tmp.data!.id);
+    expect(data).toEqual([]);
   });
 
   it('en anden bruger kan ikke tilføje billed-rækker til en andens sted', async () => {
