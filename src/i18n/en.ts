@@ -1,6 +1,19 @@
 // Engelske oversættelser. Nøglen er den danske tekst, præcis som i koden (t("…")).
 // Tilføj en linje her, når du skriver en ny tekst – tests/unit/i18n.test.ts fanger det, hvis du glemmer det.
 export const en: Record<string, string> = {
+  "Klik på et farvet land for at se dine minder derfra": "Click a coloured country to see your memories from there",
+  "Første besøg": "First visit",
+  "Seneste besøg": "Latest visit",
+  "Zoom ind": "Zoom in",
+  "Sæt en pin her": "Drop a pin here",
+  "Afspil dine rejser": "Play your travels",
+  "Pause": "Pause",
+  "Afspil": "Play",
+  "Forfra": "Start over",
+  "Tidspunkt": "Point in time",
+  "Hastighed: {0}×": "Speed: {0}×",
+  "Vis forsidebilledet som pin": "Show the cover photo as the pin",
+  "Billedpins": "Photo pins",
   " i alt": " everything",
   " (kan slås fra under Profil → Privatliv)": " (can be turned off under Profile → Privacy)",
   " Dit hjemland tælles ikke med i landene (kan ændres under Profil).": " Your home country is not counted in the countries (can be changed under Profile).",

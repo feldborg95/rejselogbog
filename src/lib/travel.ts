@@ -27,7 +27,7 @@ export function tagLabel(tag: string): string {
 }
 
 // ─── Geografi ────────────────────────────────────────────────────────────
-type LatLng = Pick<Place, 'lat' | 'lng'>;
+export type LatLng = Pick<Place, 'lat' | 'lng'>;
 
 /** Storcirkel-afstand i km */
 export function distanceKm(a: LatLng, b: LatLng): number {

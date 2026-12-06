@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     test('dialog: nyt sted', async () => {
       await page.goto('/');
-      await page.locator('.map').click({ position: { x: 450, y: 280 } });
+      await page.locator('.map').click({ position: { x: 650, y: 200 } });
       await expect(page.getByRole('dialog', { name: 'Nyt sted' })).toBeVisible();
       await audit(`nyt sted (${theme})`);
       await page.keyboard.press('Escape');

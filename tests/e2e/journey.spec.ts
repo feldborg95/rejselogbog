@@ -94,7 +94,7 @@ test('redigér: ny rejse, stjerner og mærke', async () => {
 });
 
 test('andet sted i samme rejse med datoer', async () => {
-  await pinOnMap(page, 450, 280);
+  await pinOnMap(page, 650, 200) // væk fra Lissabons billedpin;
   const dialog = page.getByRole('dialog', { name: 'Nyt sted' });
   await expect(dialog.getByLabel('Navn på stedet')).toHaveValue('Rom');
   await dialog.getByLabel('Fra').fill('2024-12-10');

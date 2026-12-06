@@ -11,9 +11,11 @@ interface Prefs {
   base: BaseLayer;
   /** Farv besøgte lande på kortet */
   countries: boolean;
+  /** Vis forsidebilledet som pin på kortet */
+  photoPins: boolean;
 }
 
-const DEFAULTS: Prefs = { theme: 'system', base: 'map', countries: true };
+const DEFAULTS: Prefs = { theme: 'system', base: 'map', countries: true, photoPins: true };
 
 function read(): Prefs {
   try {
