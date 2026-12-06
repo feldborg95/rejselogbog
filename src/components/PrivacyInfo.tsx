@@ -16,7 +16,7 @@ export default function PrivacyInfo() {
         <h3>{t("💾 Hvad bliver gemt")}</h3>
         <ul>
           <li>{t("Din e-mail og adgangskode (adgangskoden gemmes kun som et krypteret \"hash\" – ingen kan læse den).")}</li>
-          <li>{t("Det, du selv skriver: profil, steder, noter, rejser, stjerner og mærker.")}</li>
+          <li>{t("Det, du selv skriver: profil, steder, noter, dagbog, rejser, stjerner og mærker.")}</li>
           <li>
             {t("Dine billeder – formindsket og")} <strong>{t("uden metadata")}</strong>{t(". GPS-position, kameramodel osv. fjernes, før billedet forlader din enhed. Hvornår billedet er taget, gemmes kun, hvis du har slået det til.")}
           </li>
@@ -66,7 +66,7 @@ export default function PrivacyInfo() {
         <ul>
           <li>{t("Du kan når som helst downloade alt – også alle billeder – i åbne formater (Profil → Dine data).")}</li>
           <li>
-            {t("Sletter du din konto, slettes alt med det samme: profil, steder, rejser, noter og billeder. Det kan ikke fortrydes.")}
+            {t("Sletter du din konto, slettes alt med det samme: profil, steder, rejser, noter, dagbog og billeder. Det kan ikke fortrydes.")}
           </li>
         </ul>
       </section>
