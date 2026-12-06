@@ -5,6 +5,7 @@ import type { PathOptions } from 'leaflet';
 import { countryName } from '../lib/countries';
 import { flagEmoji } from '../lib/geocode';
 import { plural } from '../lib/format';
+import { t } from '../i18n';
 
 type CountryFeature = Feature<MultiPolygon, { c: string }>;
 
@@ -13,7 +14,7 @@ let shapes: Promise<CountryFeature[]> | null = null;
 function loadShapes(): Promise<CountryFeature[]> {
   shapes ??= fetch('/countries.json')
     .then((r) => {
-      if (!r.ok) throw new Error('Landegrænser kunne ikke hentes');
+      if (!r.ok) throw new Error(t("Landegrænser kunne ikke hentes"));
       return r.json() as Promise<FeatureCollection<MultiPolygon, { c: string }>>;
     })
     .then((fc) => fc.features)
@@ -74,7 +75,7 @@ export default function CountryLayer({ visited, wishes, satellite }: Props) {
         const code = (feature as CountryFeature).properties.c;
         const n = visited.get(code);
         layer.bindTooltip(
-          `${flagEmoji(code)} ${countryName(code)}<br><small>${n ? plural(n, 'besøgt sted', 'besøgte steder') : '⭐ På ønskelisten'}</small>`,
+          `${flagEmoji(code)} ${countryName(code)}<br><small>${n ? plural(n, 'besøgt sted', 'besøgte steder') : t('⭐ På ønskelisten')}</small>`,
           { sticky: true, className: 'country-tooltip' },
         );
       }}

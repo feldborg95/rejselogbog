@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flagEmoji, searchPlaces, type GeoResult } from '../lib/geocode';
+import { t } from '../i18n';
 
 interface Props {
   onSelect: (result: GeoResult) => void;
@@ -20,19 +21,19 @@ export default function PlaceSearch({ onSelect }: Props) {
     }
     const ctrl = new AbortController();
     // Debounce – Nominatim tillader max 1 kald i sekundet
-    const t = window.setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
         setResults(await searchPlaces(q, ctrl.signal));
         setError(null);
       } catch (err) {
-        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : 'Søgning fejlede');
+        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : t("Søgning fejlede"));
       } finally {
         if (!ctrl.signal.aborted) setLoading(false);
       }
     }, 600);
     return () => {
-      window.clearTimeout(t);
+      window.clearTimeout(timer);
       ctrl.abort();
     };
   }, [query]);
@@ -47,12 +48,12 @@ export default function PlaceSearch({ onSelect }: Props) {
     <div className="search">
       <input
         type="search"
-        placeholder="Søg efter by, sted eller land…"
+        placeholder={t("Søg efter by, sted eller land…")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        aria-label="Søg efter sted"
+        aria-label={t("Søg efter sted")}
       />
-      {loading && <div className="search__hint muted small">Søger…</div>}
+      {loading && <div className="search__hint muted small">{t("Søger…")}</div>}
       {error && <div className="search__hint alert alert--error">{error}</div>}
       {results.length > 0 && (
         <ul className="search__results">

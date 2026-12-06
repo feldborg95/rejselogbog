@@ -14,6 +14,8 @@ import { onThisDay, tagLabel } from '../lib/travel';
 import { WORLD_COUNTRIES } from '../lib/continents';
 import { useAccount } from '../lib/account';
 import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
+import { locale, t } from '../i18n';
+import { BadgeCelebration, useBadges } from '../components/Badges';
 
 type View = 'all' | 'visited' | 'wishlist';
 
@@ -96,6 +98,8 @@ export default function MapPage() {
   const filtered = view !== 'all' || tags.length > 0 || minRating > 0 || query.trim() !== '';
   const memories = useMemo(() => onThisDay(visited), [visited]);
 
+  const badges = useBadges(places, trips);
+
   function resetFilters() {
     setView('all');
     setTags([]);
@@ -141,23 +145,22 @@ export default function MapPage() {
     <div className="map-page">
       <section className="map-page__map">
         <WorldMap places={visible} countryPlaces={all} trips={trips} onMapClick={onMapClick} pending={draft} focus={focus} />
-        <div className="map-page__hint">{locating ? 'Finder stedet…' : 'Klik på kortet for at sætte en pin'}</div>
+        <div className="map-page__hint">{locating ? t("Finder stedet…") : t("Klik på kortet for at sætte en pin")}</div>
         <div className="map-legend">
           {stats.countries > 0 && (
-            <span className="map-legend__world" title={`${stats.countries} af ${WORLD_COUNTRIES} lande`}>
-              🌍 <strong>{((stats.countries / WORLD_COUNTRIES) * 100).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %</strong> af
-              verden
+            <span className="map-legend__world" title={t("{0} af {1} lande", { 0: stats.countries, 1: WORLD_COUNTRIES })}>
+              🌍 <strong>{((stats.countries / WORLD_COUNTRIES) * 100).toLocaleString(locale(), { maximumFractionDigits: 1 })} %</strong> {t("af verden")}
             </span>
           )}
           <span>
-            <i className="dot dot--visited" /> Besøgt
+            <i className="dot dot--visited" /> {t("Besøgt")}
           </span>
           <span>
-            <i className="dot dot--wish" /> Ønske
+            <i className="dot dot--wish" /> {t("Ønske")}
           </span>
           {trips.length > 0 && (
             <span>
-              <i className="line" /> Rejserute
+              <i className="line" /> {t("Rejserute")}
             </span>
           )}
         </div>
@@ -165,22 +168,22 @@ export default function MapPage() {
 
       <aside className="sidebar">
         <div className="card">
-          <h2>Tilføj et sted</h2>
+          <h2>{t("Tilføj et sted")}</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />
           <Link to="/importer" className="import-link">
             <span className="import-link__icon">
               <Images size={22} aria-hidden="true" />
             </span>
             <span>
-              <strong>Importér billeder eller Google Maps-historik</strong>
-              <span className="muted small block">Steder og datoer findes automatisk – også flere års rejser på én gang</span>
+              <strong>{t("Importér billeder eller Google Maps-historik")}</strong>
+              <span className="muted small block">{t("Steder og datoer findes automatisk – også flere års rejser på én gang")}</span>
             </span>
           </Link>
         </div>
 
         {memories.length > 0 && (
           <div className="memory">
-            <span className="memory__label">🕰️ Dengang for {memories[0].yearsAgo === 1 ? 'et år' : `${memories[0].yearsAgo} år`} siden</span>
+            <span className="memory__label">{t("🕰️ Dengang for")} {memories[0].yearsAgo === 1 ? t("et år") : t("{0} år", { 0: memories[0].yearsAgo })} {t("siden")}</span>
             {memories.slice(0, 2).map(({ place, yearsAgo }) => (
               <Link key={place.id} to={`/sted/${place.id}`} className="memory__item">
                 {place.cover_url && <img crossOrigin="anonymous" src={place.cover_url} alt="" />}
@@ -190,7 +193,7 @@ export default function MapPage() {
                   </strong>
                   <span className="small">
                     {formatPeriod(place.visited_from, place.visited_to)}
-                    {yearsAgo !== memories[0].yearsAgo && ` · for ${yearsAgo} år siden`}
+                    {yearsAgo !== memories[0].yearsAgo && t(" · for {0} år siden", { 0: yearsAgo })}
                   </span>
                 </span>
               </Link>
@@ -201,15 +204,15 @@ export default function MapPage() {
         <div className="stats">
           <div>
             <strong>{stats.countries}</strong>
-            <span>{stats.countries === 1 ? 'land' : 'lande'}</span>
+            <span>{stats.countries === 1 ? t("land") : t("lande")}</span>
           </div>
           <div>
             <strong>{stats.places}</strong>
-            <span>{stats.places === 1 ? 'sted' : 'steder'}</span>
+            <span>{stats.places === 1 ? t("sted") : t("steder")}</span>
           </div>
           <div>
             <strong>{stats.photos}</strong>
-            <span>{stats.photos === 1 ? 'billede' : 'billeder'}</span>
+            <span>{stats.photos === 1 ? t("billede") : t("billeder")}</span>
           </div>
         </div>
 
@@ -221,11 +224,10 @@ export default function MapPage() {
           <div className="card empty">
             <p className="empty__icon">🧭</p>
             <p>
-              <strong>Din logbog er tom – endnu!</strong>
+              <strong>{t("Din logbog er tom – endnu!")}</strong>
             </p>
             <p className="muted small">
-              Søg efter en by ovenfor, eller klik direkte på kortet for at sætte din første pin. Du kan også tilføje
-              steder, du drømmer om at besøge, til din ønskeliste.
+              {t("Søg efter en by ovenfor, eller klik direkte på kortet for at sætte din første pin. Du kan også tilføje steder, du drømmer om at besøge, til din ønskeliste.")}
             </p>
           </div>
         )}
@@ -235,13 +237,13 @@ export default function MapPage() {
             <div className="filters">
               <div className="segmented segmented--small">
                 <button className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}>
-                  Alle ({all.length})
+                  {t("Alle (")}{all.length})
                 </button>
                 <button className={view === 'visited' ? 'on' : ''} onClick={() => setView('visited')}>
-                  <MapPin size={14} aria-hidden="true" /> Besøgt ({stats.places})
+                  <MapPin size={14} aria-hidden="true" /> {t("Besøgt (")}{stats.places})
                 </button>
                 <button className={view === 'wishlist' ? 'on on--wish' : ''} onClick={() => setView('wishlist')}>
-                  <Star size={14} aria-hidden="true" /> Ønsker ({stats.wishes})
+                  <Star size={14} aria-hidden="true" /> {t("Ønsker (")}{stats.wishes})
                 </button>
               </div>
 
@@ -263,7 +265,7 @@ export default function MapPage() {
                 <input
                   type="search"
                   className="filter"
-                  placeholder="Søg i dine steder…"
+                  placeholder={t("Søg i dine steder…")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -271,9 +273,9 @@ export default function MapPage() {
                   className="filter filter--rating"
                   value={minRating}
                   onChange={(e) => setMinRating(Number(e.target.value))}
-                  aria-label="Mindste bedømmelse"
+                  aria-label={t("Mindste bedømmelse")}
                 >
-                  <option value={0}>Alle ★</option>
+                  <option value={0}>{t("Alle ★")}</option>
                   <option value={3}>★★★ +</option>
                   <option value={4}>★★★★ +</option>
                   <option value={5}>★★★★★</option>
@@ -281,9 +283,9 @@ export default function MapPage() {
               </div>
               {filtered && (
                 <p className="small muted">
-                  Viser {visible.length} af {all.length} ·{' '}
+                  {t("Viser")} {visible.length} {t("af")} {all.length} ·{' '}
                   <button className="link" onClick={resetFilters}>
-                    Nulstil filtre
+                    {t("Nulstil filtre")}
                   </button>
                 </p>
               )}
@@ -295,18 +297,19 @@ export default function MapPage() {
                   <PlaceCard place={p} onHover={() => setFocus({ id: p.id, lat: p.lat, lng: p.lng })} />
                 </li>
               ))}
-              {visible.length === 0 && <li className="muted small">Ingen steder matcher dine filtre.</li>}
+              {visible.length === 0 && <li className="muted small">{t("Ingen steder matcher dine filtre.")}</li>}
             </ul>
           </>
         )}
       </aside>
 
+      <BadgeCelebration badges={badges} />
       {draft && (
-        <Modal title="Nyt sted" onClose={closeDraft}>
+        <Modal title={t("Nyt sted")} onClose={closeDraft}>
           <PlaceForm
             key={`${draft.lat},${draft.lng}`}
             initial={draft}
-            submitLabel="Gem sted"
+            submitLabel={t("Gem sted")}
             onSubmit={save}
             onCancel={closeDraft}
           />

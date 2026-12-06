@@ -4,6 +4,7 @@ import { deletePhoto, errorMessage, savePhotoOrder, setCoverPhoto, updatePhotoCa
 import type { PhotoWithUrl } from '../lib/types';
 import { ArrowDownUp, Check, ChevronLeft, ChevronRight, ExternalLink, Star, Trash2 } from 'lucide-react';
 import { toast } from '../lib/toast';
+import { t } from '../i18n';
 
 interface Props {
   photos: PhotoWithUrl[];
@@ -25,7 +26,7 @@ export default function PhotoGallery({ photos, onChange, placeId, coverId, onCov
     onCoverChange(photoId);
     try {
       await setCoverPhoto(placeId, photoId);
-      toast('Forsidebilledet er valgt');
+      toast(t("Forsidebilledet er valgt"));
     } catch (err) {
       onCoverChange(before);
       toast(errorMessage(err), 'error');
@@ -50,7 +51,7 @@ export default function PhotoGallery({ photos, onChange, placeId, coverId, onCov
   }
 
   if (photos.length === 0) {
-    return <p className="muted empty">Ingen billeder endnu. Tilføj dine første minder ovenfor.</p>;
+    return <p className="muted empty">{t("Ingen billeder endnu. Tilføj dine første minder ovenfor.")}</p>;
   }
 
   return (
@@ -59,9 +60,9 @@ export default function PhotoGallery({ photos, onChange, placeId, coverId, onCov
         <div className="gallery-tools">
           <button className={`btn btn--small${arranging ? ' btn--primary' : ''}`} onClick={() => setArranging((a) => !a)} aria-pressed={arranging}>
             {arranging ? <Check size={15} aria-hidden="true" /> : <ArrowDownUp size={15} aria-hidden="true" />}
-            {arranging ? 'Færdig' : 'Arrangér billeder'}
+            {arranging ? t("Færdig") : t("Arrangér billeder")}
           </button>
-          {arranging && <span className="muted small">Flyt billederne, og vælg hvilket der skal være forside.</span>}
+          {arranging && <span className="muted small">{t("Flyt billederne, og vælg hvilket der skal være forside.")}</span>}
         </div>
       )}
       <div className={`gallery${arranging ? ' gallery--arranging' : ''}`}>
@@ -71,26 +72,26 @@ export default function PhotoGallery({ photos, onChange, placeId, coverId, onCov
               className="gallery__item"
               onClick={() => setOpen(i)}
               title={p.caption ?? undefined}
-              aria-label={p.caption ? `Vis billede: ${p.caption}` : `Vis billede ${i + 1} af ${photos.length}`}
+              aria-label={p.caption ? t("Vis billede: {0}", { 0: p.caption }) : t("Vis billede {0} af {1}", { 0: i + 1, 1: photos.length })}
             >
               <img crossOrigin="anonymous" src={p.thumb_url || p.url} alt={p.caption ?? ''} loading="lazy" decoding="async" />
               {p.caption && <span className="gallery__caption">{p.caption}</span>}
             </button>
             {p.id === effectiveCover && photos.length > 1 && (
               <span className="gallery__badge">
-                <Star size={12} aria-hidden="true" /> Forside
+                <Star size={12} aria-hidden="true" /> {t("Forside")}
               </span>
             )}
             {arranging && (
               <div className="gallery__controls">
-                <button className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Flyt billede ${i + 1} tilbage`}>
+                <button className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t("Flyt billede {0} tilbage", { 0: i + 1 })}>
                   <ChevronLeft size={18} />
                 </button>
                 <button
                   className={`icon-btn${p.id === effectiveCover ? ' on' : ''}`}
                   onClick={() => makeCover(p.id)}
                   aria-pressed={p.id === effectiveCover}
-                  aria-label={`Brug billede ${i + 1} som forsidebillede`}
+                  aria-label={t("Brug billede {0} som forsidebillede", { 0: i + 1 })}
                 >
                   <Star size={17} />
                 </button>
@@ -98,7 +99,7 @@ export default function PhotoGallery({ photos, onChange, placeId, coverId, onCov
                   className="icon-btn"
                   onClick={() => move(i, 1)}
                   disabled={i === photos.length - 1}
-                  aria-label={`Flyt billede ${i + 1} frem`}
+                  aria-label={t("Flyt billede {0} frem", { 0: i + 1 })}
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -167,20 +168,20 @@ function Lightbox({ photos, index, setIndex, onClose, onChange, isCover, onMakeC
     try {
       await updatePhotoCaption(photo.id, value);
       onChange(photos.map((p) => (p.id === photo.id ? { ...p, caption: value } : p)));
-      toast('Billedteksten er gemt');
+      toast(t("Billedteksten er gemt"));
     } catch (err) {
       setError(errorMessage(err));
     }
   }
 
   async function remove() {
-    if (!confirm('Slet dette billede? Det kan ikke fortrydes.')) return;
+    if (!confirm(t("Slet dette billede? Det kan ikke fortrydes."))) return;
     setBusy(true);
     try {
       await deletePhoto(photo);
       const rest = photos.filter((p) => p.id !== photo.id);
       onChange(rest);
-      toast('Billedet er slettet');
+      toast(t("Billedet er slettet"));
       if (rest.length === 0) onClose();
       else setIndex(Math.min(index, rest.length - 1));
     } catch (err) {
@@ -191,7 +192,7 @@ function Lightbox({ photos, index, setIndex, onClose, onChange, isCover, onMakeC
   }
 
   return (
-    <Modal onClose={onClose} variant="fullscreen" title={`Billede ${index + 1} af ${photos.length}`}>
+    <Modal onClose={onClose} variant="fullscreen" title={t("Billede {0} af {1}", { 0: index + 1, 1: photos.length })}>
       <div
         className="lightbox"
         onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
@@ -203,7 +204,7 @@ function Lightbox({ photos, index, setIndex, onClose, onChange, isCover, onMakeC
         }}
       >
         {photos.length > 1 && (
-          <button className="lightbox__nav lightbox__nav--prev" onClick={() => go(-1)} aria-label="Forrige">
+          <button className="lightbox__nav lightbox__nav--prev" onClick={() => go(-1)} aria-label={t("Forrige")}>
             <ChevronLeft size={28} />
           </button>
         )}
@@ -220,14 +221,14 @@ function Lightbox({ photos, index, setIndex, onClose, onChange, isCover, onMakeC
           height={photo.height ?? undefined}
         />
         {photos.length > 1 && (
-          <button className="lightbox__nav lightbox__nav--next" onClick={() => go(1)} aria-label="Næste">
+          <button className="lightbox__nav lightbox__nav--next" onClick={() => go(1)} aria-label={t("Næste")}>
             <ChevronRight size={28} />
           </button>
         )}
       </div>
       <div className="lightbox__bar">
         <input
-          placeholder="Tilføj en billedtekst…"
+          placeholder={t("Tilføj en billedtekst…")}
           value={caption}
           maxLength={500}
           onChange={(e) => setCaption(e.target.value)}
@@ -236,14 +237,14 @@ function Lightbox({ photos, index, setIndex, onClose, onChange, isCover, onMakeC
         />
         {photos.length > 1 && (
           <button className="btn" onClick={onMakeCover} disabled={isCover} aria-pressed={isCover}>
-            <Star size={16} aria-hidden="true" /> {isCover ? 'Forsidebillede' : 'Brug som forside'}
+            <Star size={16} aria-hidden="true" /> {isCover ? t("Forsidebillede") : t("Brug som forside")}
           </button>
         )}
         <a className="btn" href={photo.url} target="_blank" rel="noreferrer">
-          <ExternalLink size={16} /> Åbn original
+          <ExternalLink size={16} /> {t("Åbn original")}
         </a>
         <button className="btn btn--danger" onClick={remove} disabled={busy}>
-          <Trash2 size={16} /> {busy ? 'Sletter…' : 'Slet'}
+          <Trash2 size={16} /> {busy ? t("Sletter…") : t("Slet")}
         </button>
       </div>
       {error && <p className="alert alert--error">{error}</p>}

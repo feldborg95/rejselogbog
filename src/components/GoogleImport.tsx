@@ -10,6 +10,7 @@ import { distanceKm } from '../lib/travel';
 import { sleep } from '../lib/importer';
 import { analyzeTimeline, looksLikeRawRecords, parseTimelineJson, tripName, type Stay, type TimelineAnalysis, type Visit } from '../lib/googleTimeline';
 import type { PlaceSummary } from '../lib/types';
+import { t } from '../i18n';
 
 type Phase = 'pick' | 'reading' | 'locating' | 'review' | 'importing' | 'done';
 
@@ -107,8 +108,8 @@ export default function GoogleImport() {
       if (!found.length) {
         setError(
           rawOnly
-            ? 'Den fil indeholder kun rå GPS-punkter (Records.json). Vælg i stedet mappen "Semantic Location History" fra Takeout – eller den nye tidslinje-eksport fra telefonen.'
-            : 'Vi fandt ingen besøg i filen. Er det den rigtige fil? Se vejledningen herunder.',
+            ? t("Den fil indeholder kun rå GPS-punkter (Records.json). Vælg i stedet mappen \"Semantic Location History\" fra Takeout – eller den nye tidslinje-eksport fra telefonen.")
+            : t("Vi fandt ingen besøg i filen. Er det den rigtige fil? Se vejledningen herunder."),
         );
         setPhase('pick');
         return;
@@ -116,7 +117,7 @@ export default function GoogleImport() {
       setVisits(found);
       setPhase('review'); // planer laves i effekten herunder
     } catch (err) {
-      setError(`Filen kunne ikke læses: ${errorMessage(err)}`);
+      setError(t("Filen kunne ikke læses: {0}", { 0: errorMessage(err) }));
       setPhase('pick');
     }
   }
@@ -270,53 +271,52 @@ export default function GoogleImport() {
           <span className="dropzone__icon">
             <FileJson size={36} strokeWidth={1.8} aria-hidden="true" />
           </span>
-          <strong>{phase === 'reading' ? 'Læser din historik…' : 'Vælg din Google Maps-historik'}</strong>
-          <span className="muted small">Timeline.json fra telefonen eller ZIP-filen fra Google Takeout</span>
+          <strong>{phase === 'reading' ? t("Læser din historik…") : t("Vælg din Google Maps-historik")}</strong>
+          <span className="muted small">{t("Timeline.json fra telefonen eller ZIP-filen fra Google Takeout")}</span>
           <input
             ref={input}
             type="file"
             accept=".json,.zip,application/json,application/zip"
             multiple
             hidden
-            aria-label="Vælg historik-fil"
+            aria-label={t("Vælg historik-fil")}
             onChange={(e) => start(e.target.files)}
           />
         </div>
         {error && <p className="alert alert--error">{error}</p>}
         <p className="privacy-note">
-          <ShieldCheck size={16} aria-hidden="true" /> Filen læses kun her på din enhed og sendes ikke nogen steder hen. Kun
-          midtpunktet af hvert fundet sted slås op hos OpenStreetMap for at finde navnet
-          {settings.lookupNames ? ' (kan slås fra under Profil → Privatliv)' : ' – men det har du slået fra'}.
+          <ShieldCheck size={16} aria-hidden="true" /> {t("Filen læses kun her på din enhed og sendes ikke nogen steder hen. Kun midtpunktet af hvert fundet sted slås op hos OpenStreetMap for at finde navnet")}
+          {settings.lookupNames ? t(" (kan slås fra under Profil → Privatliv)") : t(" – men det har du slået fra")}.
         </p>
         <details className="card howto">
-          <summary>Sådan henter du din historik fra Google</summary>
-          <h3>Android</h3>
+          <summary>{t("Sådan henter du din historik fra Google")}</summary>
+          <h3>{t("Android")}</h3>
           <ol>
             <li>
-              Åbn telefonens <strong>Indstillinger → Placering → Placeringstjenester → Tidslinje</strong>
+              {t("Åbn telefonens")} <strong>{t("Indstillinger → Placering → Placeringstjenester → Tidslinje")}</strong>
             </li>
             <li>
-              Tryk <strong>Eksportér tidslinjedata</strong>, og gem filen <code>Timeline.json</code>
+              {t("Tryk")} <strong>{t("Eksportér tidslinjedata")}</strong>{t(", og gem filen")} <code>Timeline.json</code>
             </li>
           </ol>
-          <h3>iPhone</h3>
+          <h3>{t("iPhone")}</h3>
           <ol>
             <li>
-              Åbn <strong>Google Maps → dit profilbillede → Din tidslinje</strong>
+              {t("Åbn")} <strong>{t("Google Maps → dit profilbillede → Din tidslinje")}</strong>
             </li>
             <li>
-              Tryk <strong>⋯ → Indstillinger for placering og privatliv → Eksportér tidslinjedata</strong>
+              {t("Tryk")} <strong>{t("⋯ → Indstillinger for placering og privatliv → Eksportér tidslinjedata")}</strong>
             </li>
           </ol>
-          <h3>Ældre historik (før 2024)</h3>
+          <h3>{t("Ældre historik (før 2024)")}</h3>
           <ol>
             <li>
-              Gå til <strong>takeout.google.com</strong>, vælg kun <strong>Placeringshistorik (Tidslinje)</strong>, og hent ZIP-filen
+              {t("Gå til")} <strong>takeout.google.com</strong>{t(", vælg kun")} <strong>{t("Placeringshistorik (Tidslinje)")}</strong>{t(", og hent ZIP-filen")}
             </li>
-            <li>Vælg ZIP-filen her – vi finder selv de rigtige filer i den</li>
+            <li>{t("Vælg ZIP-filen her – vi finder selv de rigtige filer i den")}</li>
           </ol>
           <p className="muted small">
-            Har du ikke haft placeringshistorik slået til, findes der desværre ingen historik at hente.
+            {t("Har du ikke haft placeringshistorik slået til, findes der desværre ingen historik at hente.")}
           </p>
         </details>
       </>
@@ -327,20 +327,20 @@ export default function GoogleImport() {
     return (
       <div className="card import-progress">
         <strong>
-          {phase === 'locating' ? `Finder stednavne… ${progress.done} af ${progress.total}` : `Opretter steder… ${progress.done} af ${progress.total}`}
+          {phase === 'locating' ? t("Finder stednavne… {0} af {1}", { 0: progress.done, 1: progress.total }) : t("Opretter steder… {0} af {1}", { 0: progress.done, 1: progress.total })}
         </strong>
         <div className="progress progress--world">
           <div className="progress__bar" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
         </div>
         {phase === 'locating' ? (
           <span className="muted small">
-            OpenStreetMap tillader ét opslag i sekundet.{' '}
+            {t("OpenStreetMap tillader ét opslag i sekundet.")}{' '}
             <button className="link" onClick={() => (skip.current = true)}>
-              Spring resten over
+              {t("Spring resten over")}
             </button>
           </span>
         ) : (
-          <span className="muted small">Luk ikke siden, før importen er færdig.</span>
+          <span className="muted small">{t("Luk ikke siden, før importen er færdig.")}</span>
         )}
       </div>
     );
@@ -349,13 +349,13 @@ export default function GoogleImport() {
   if (phase === 'done' && result) {
     return (
       <div className="card">
-        <h2>🎉 Din historik er importeret</h2>
+        <h2>{t("🎉 Din historik er importeret")}</h2>
         <p>
-          {plural(result.places, 'sted', 'steder')} og {plural(result.trips, 'rejse', 'rejser')} er lagt i din logbog.
+          {plural(result.places, 'sted', 'steder')} {t("og")} {plural(result.trips, 'rejse', 'rejser')} {t("er lagt i din logbog.")}
         </p>
         {result.failed.length > 0 && (
           <div className="alert alert--error">
-            Noget kunne ikke oprettes:
+            {t("Noget kunne ikke oprettes:")}
             <ul>
               {result.failed.slice(0, 10).map((f, i) => (
                 <li key={i}>{f}</li>
@@ -365,13 +365,13 @@ export default function GoogleImport() {
         )}
         <div className="form__actions" style={{ justifyContent: 'flex-start' }}>
           <Link to="/" className="btn btn--primary">
-            Se kortet
+            {t("Se kortet")}
           </Link>
           <Link to="/rejsear" className="btn">
-            Se dit rejseår
+            {t("Se dit rejseår")}
           </Link>
           <Link to="/tidslinje" className="btn">
-            Tidslinje
+            {t("Tidslinje")}
           </Link>
         </div>
       </div>
@@ -386,36 +386,36 @@ export default function GoogleImport() {
     <>
       <div className="card google-summary">
         <p>
-          Vi fandt <strong>{plural(analysis.trips.length, 'rejse', 'rejser')}</strong> med{' '}
-          <strong>{plural(allStays.length, 'sted', 'steder')}</strong> i {plural(analysis.visits, 'besøg', 'besøg')} fra {years}.
+          {t("Vi fandt")} <strong>{plural(analysis.trips.length, 'rejse', 'rejser')}</strong> {t("med")}{' '}
+          <strong>{plural(allStays.length, 'sted', 'steder')}</strong> i {plural(analysis.visits, 'besøg', 'besøg')} {t("fra")} {years}.
         </p>
         <label className="google-summary__distance">
-          <span>Tæl steder mindst</span>
-          <select value={awayKm} onChange={(e) => setAwayKm(Number(e.target.value))} aria-label="Mindste afstand fra hjemmet">
+          <span>{t("Tæl steder mindst")}</span>
+          <select value={awayKm} onChange={(e) => setAwayKm(Number(e.target.value))} aria-label={t("Mindste afstand fra hjemmet")}>
             {[30, 60, 100, 200].map((km) => (
               <option key={km} value={km}>
-                {km} km
+                {km} {t("km")}
               </option>
             ))}
           </select>
-          <span>fra dit hjem som rejser</span>
+          <span>{t("fra dit hjem som rejser")}</span>
         </label>
         {settings.lookupNames && needsLookup.length > 0 && (
           <div className="google-summary__lookup">
             <span className="muted small">
-              {plural(needsLookup.length, 'sted', 'steder')} mangler navn og land.
+              {plural(needsLookup.length, 'sted', 'steder')} {t("mangler navn og land.")}
             </span>
             <button className="btn" onClick={lookupNames}>
-              Find navne (ca. {Math.ceil((needsLookup.length * 1.1) / 60)} min.)
+              {t("Find navne (ca.")} {Math.ceil((needsLookup.length * 1.1) / 60)} min.)
             </button>
           </div>
         )}
         <div className="google-summary__select">
           <button className="link" onClick={() => allStays.forEach((s) => setPlan(s.id, { include: !plans[s.id]?.existing }))}>
-            Vælg alle nye
+            {t("Vælg alle nye")}
           </button>
           <button className="link" onClick={() => allStays.forEach((s) => setPlan(s.id, { include: false }))}>
-            Fravælg alle
+            {t("Fravælg alle")}
           </button>
         </div>
       </div>
@@ -434,7 +434,7 @@ export default function GoogleImport() {
                       if (el) el.indeterminate = included > 0 && included < trip.stays.length;
                     }}
                     onChange={(e) => trip.stays.forEach((s) => setPlan(s.id, { include: e.target.checked }))}
-                    aria-label={`Vælg hele rejsen ${formatPeriod(trip.from, trip.to)}`}
+                    aria-label={t("Vælg hele rejsen {0}", { 0: formatPeriod(trip.from, trip.to) })}
                   />
                 </label>
                 <div className="google-trip__title">
@@ -443,11 +443,11 @@ export default function GoogleImport() {
                       value={tripNames[trip.id] ?? ''}
                       placeholder={defaultTripName(trip.id)}
                       onChange={(e) => setTripNames((cur) => ({ ...cur, [trip.id]: e.target.value }))}
-                      aria-label="Rejsens navn"
+                      aria-label={t("Rejsens navn")}
                       maxLength={120}
                     />
                   ) : (
-                    <strong>Enkelt sted</strong>
+                    <strong>{t("Enkelt sted")}</strong>
                   )}
                   <span className="muted small">
                     {formatPeriod(trip.from, trip.to)} · {plural(trip.stays.length, 'sted', 'steder')}
@@ -465,7 +465,7 @@ export default function GoogleImport() {
                           type="checkbox"
                           checked={plan.include}
                           onChange={(e) => setPlan(s.id, { include: e.target.checked })}
-                          aria-label={`Medtag ${plan.name || fallbackName(s)}`}
+                          aria-label={t("Medtag {0}", { 0: plan.name || fallbackName(s) })}
                         />
                       </label>
                       <span className="google-stays__flag" aria-hidden="true">
@@ -476,7 +476,7 @@ export default function GoogleImport() {
                         value={plan.name}
                         placeholder={fallbackName(s)}
                         onChange={(e) => setPlan(s.id, { name: e.target.value })}
-                        aria-label="Stedets navn"
+                        aria-label={t("Stedets navn")}
                         maxLength={200}
                       />
                       <span className="muted small google-stays__date">{formatPeriod(s.from, s.to)}</span>
@@ -491,7 +491,7 @@ export default function GoogleImport() {
       </div>
 
       <div className="card import-footer">
-        {analysis.trips.length === 0 && <p className="muted">Ingen rejser fundet med den afstand. Prøv en mindre afstand.</p>}
+        {analysis.trips.length === 0 && <p className="muted">{t("Ingen rejser fundet med den afstand. Prøv en mindre afstand.")}</p>}
         <div className="form__actions">
           <button
             className="btn"
@@ -501,10 +501,10 @@ export default function GoogleImport() {
               setPhase('pick');
             }}
           >
-            Start forfra
+            {t("Start forfra")}
           </button>
           <button className="btn btn--primary" onClick={runImport} disabled={chosen.length === 0}>
-            <Check size={16} aria-hidden="true" /> Importér {plural(chosen.length, 'sted', 'steder')}
+            <Check size={16} aria-hidden="true" /> {t("Importér")} {plural(chosen.length, 'sted', 'steder')}
           </button>
         </div>
       </div>

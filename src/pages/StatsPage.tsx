@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Hourglass, Route, Sparkles, Star, Trophy } from 'lucide-react';
-import { CalendarDays, ChartColumn, Compass, Globe, Heart, History, Map as MapIcon, Tags } from 'lucide-react';
+import { Award, CalendarDays, ChartColumn, Compass, Globe, Heart, History, Map as MapIcon, Tags } from 'lucide-react';
 import { PageTitle, SectionTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
 import StarRating from '../components/StarRating';
@@ -13,9 +13,12 @@ import { formatPeriod, plural } from '../lib/format';
 import { chronological, formatKm, onThisDay, routeKm, span, tagLabel } from '../lib/travel';
 import type { PlaceSummary, Trip } from '../lib/types';
 import { useAccount } from '../lib/account';
+import { locale, t } from '../i18n';
+import { BadgeCelebration, BadgeGrid, useBadges } from '../components/Badges';
 
 export default function StatsPage() {
   const [places, setPlaces] = useState<PlaceSummary[] | null>(null);
+  const [allPlaces, setAllPlaces] = useState<PlaceSummary[] | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { settings, profile } = useAccount();
@@ -26,6 +29,7 @@ export default function StatsPage() {
   useEffect(() => {
     Promise.all([listPlaces(), listTrips()])
       .then(([p, t]) => {
+        setAllPlaces(p);
         setPlaces(p.filter((x) => x.status === 'visited'));
         setTrips(t);
       })
@@ -61,10 +65,10 @@ export default function StatsPage() {
     const by = (f: (a: PlaceSummary, b: PlaceSummary) => number) => [...list].sort(f)[0];
     const extremes = list.length
       ? [
-          { label: 'Nordligst', icon: '⬆️', place: by((a, b) => b.lat - a.lat) },
-          { label: 'Sydligst', icon: '⬇️', place: by((a, b) => a.lat - b.lat) },
-          { label: 'Østligst', icon: '➡️', place: by((a, b) => b.lng - a.lng) },
-          { label: 'Vestligst', icon: '⬅️', place: by((a, b) => a.lng - b.lng) },
+          { label: t("Nordligst"), icon: '⬆️', place: by((a, b) => b.lat - a.lat) },
+          { label: t("Sydligst"), icon: '⬇️', place: by((a, b) => a.lat - b.lat) },
+          { label: t("Østligst"), icon: '➡️', place: by((a, b) => b.lng - a.lng) },
+          { label: t("Vestligst"), icon: '⬅️', place: by((a, b) => a.lng - b.lng) },
         ]
       : [];
 
@@ -108,17 +112,19 @@ export default function StatsPage() {
     };
   }, [places, trips, skipHome]);
 
+  const badges = useBadges(allPlaces, trips);
+
   if (error) return <div className="page"><p className="alert alert--error">{error}</p></div>;
   if (!places) return <PageSkeleton />;
 
   if (places.length === 0) {
     return (
       <div className="page page--medium">
-        <PageTitle icon={ChartColumn}>Statistik</PageTitle>
+        <PageTitle icon={ChartColumn}>{t("Statistik")}</PageTitle>
         <div className="card empty">
           <p className="empty__icon">📊</p>
           <p className="muted">
-            Statistikken kommer, når du har tilføjet steder, du har besøgt. <Link to="/">Gå til kortet</Link>
+            {t("Statistikken kommer, når du har tilføjet steder, du har besøgt.")} <Link to="/">{t("Gå til kortet")}</Link>
           </p>
         </div>
       </div>
@@ -130,17 +136,17 @@ export default function StatsPage() {
 
   return (
     <div className="page page--medium">
-      <PageTitle icon={ChartColumn}>Statistik</PageTitle>
+      <PageTitle icon={ChartColumn}>{t("Statistik")}</PageTitle>
       <p className="muted">
-        Tal på dine eventyr.
-        {skipHome && ' Dit hjemland tælles ikke med i landene (kan ændres under Profil).'}
+        {t("Tal på dine eventyr.")}
+        {skipHome && t(" Dit hjemland tælles ikke med i landene (kan ændres under Profil).")}
       </p>
 
       <Link to="/rejsear" className="year-banner">
         <Sparkles size={22} aria-hidden="true" />
         <span>
-          <strong>Se dit rejseår</strong>
-          <span className="small block">Årets lande, kilometer og højdepunkter – og et billede, du kan dele</span>
+          <strong>{t("Se dit rejseår")}</strong>
+          <span className="small block">{t("Årets lande, kilometer og højdepunkter – og et billede, du kan dele")}</span>
         </span>
         <ChevronRight size={20} aria-hidden="true" />
       </Link>
@@ -148,52 +154,60 @@ export default function StatsPage() {
       <div className="stats stats--large">
         <div>
           <strong>{s.countries}</strong>
-          <span>{s.countries === 1 ? 'land' : 'lande'}</span>
+          <span>{s.countries === 1 ? t("land") : t("lande")}</span>
         </div>
         <div>
           <strong>
             {visitedContinents}
             <small>/7</small>
           </strong>
-          <span>verdensdele</span>
+          <span>{t("verdensdele")}</span>
         </div>
         <div>
-          <strong>{Math.round(s.km).toLocaleString('da-DK')}</strong>
-          <span>km rejst</span>
+          <strong>{Math.round(s.km).toLocaleString(locale())}</strong>
+          <span>{t("km rejst")}</span>
         </div>
         <div>
           <strong>{s.photos}</strong>
-          <span>{s.photos === 1 ? 'billede' : 'billeder'}</span>
+          <span>{s.photos === 1 ? t("billede") : t("billeder")}</span>
         </div>
       </div>
 
       <section className="card">
-        <SectionTitle icon={Globe}>Du har set {pct.toLocaleString('da-DK')} % af verdens lande</SectionTitle>
+        <SectionTitle icon={Globe}>{t("Du har set")} {pct.toLocaleString(locale())} {t("% af verdens lande")}</SectionTitle>
         <div className="progress progress--world">
           <div className="progress__bar" style={{ width: `${Math.max(pct, 1)}%` }} />
         </div>
         <p className="muted small">
-          {s.countries} af {WORLD_COUNTRIES} lande. {s.countries < WORLD_COUNTRIES && `Kun ${WORLD_COUNTRIES - s.countries} tilbage 😉`}
+          {s.countries} {t("af")} {WORLD_COUNTRIES} lande. {s.countries < WORLD_COUNTRIES && t("Kun {0} tilbage 😉", { 0: WORLD_COUNTRIES - s.countries })}
         </p>
         <ul className="continents">
           {CONTINENTS.map((c) => (
             <li key={c} className={s.continents.has(c) ? 'on' : ''}>
               <span className="continents__icon">{CONTINENT_EMOJI[c]}</span>
-              {c}
+              {t(c)}
             </li>
           ))}
         </ul>
       </section>
 
+      <section className="card" id="milepaele">
+        <SectionTitle icon={Award}>
+          {t('Milepæle')} <span className="muted small">({t('{0} af {1}', { 0: badges.filter((b) => b.achieved).length, 1: badges.length })})</span>
+        </SectionTitle>
+        <BadgeGrid badges={badges} />
+      </section>
+      <BadgeCelebration badges={badges} />
+
       {s.memories.length > 0 && (
         <section className="card memory memory--stats">
-          <SectionTitle icon={History}>Minder fra denne uge</SectionTitle>
+          <SectionTitle icon={History}>{t("Minder fra denne uge")}</SectionTitle>
           {s.memories.map(({ place, yearsAgo }) => (
             <Link key={place.id} to={`/sted/${place.id}`} className="memory__item">
               {place.cover_url && <img crossOrigin="anonymous" src={place.cover_url} alt="" />}
               <span>
                 <strong>
-                  For {yearsAgo === 1 ? 'et år' : `${yearsAgo} år`} siden: {flagEmoji(place.country_code)} {place.name}
+                  {t("For")} {yearsAgo === 1 ? t("et år") : t("{0} år", { 0: yearsAgo })} siden: {flagEmoji(place.country_code)} {place.name}
                 </strong>
                 <span className="small">{formatPeriod(place.visited_from, place.visited_to)}</span>
               </span>
@@ -206,7 +220,7 @@ export default function StatsPage() {
         {s.longest && (
           <Link to={s.longest.link} className="card stat-card">
             <span className="stat-card__label">
-              <Hourglass size={14} aria-hidden="true" /> Længste tur
+              <Hourglass size={14} aria-hidden="true" /> {t("Længste tur")}
             </span>
             <strong>{s.longest.name}</strong>
             <span className="muted small">
@@ -217,7 +231,7 @@ export default function StatsPage() {
         {s.farthestTrip && (
           <Link to={s.farthestTrip.link} className="card stat-card">
             <span className="stat-card__label">
-              <Route size={14} aria-hidden="true" /> Længste rute
+              <Route size={14} aria-hidden="true" /> {t("Længste rute")}
             </span>
             <strong>{s.farthestTrip.name}</strong>
             <span className="muted small">{formatKm(s.farthestTrip.km)}</span>
@@ -226,7 +240,7 @@ export default function StatsPage() {
         {s.topCountries[0] && s.topCountries[0][1] > 1 && (
           <div className="card stat-card">
             <span className="stat-card__label">
-              <Trophy size={14} aria-hidden="true" /> Flest besøg
+              <Trophy size={14} aria-hidden="true" /> {t("Flest besøg")}
             </span>
             <strong>
               {flagEmoji(s.topCountries[0][0])} {countryName(s.topCountries[0][0])}
@@ -237,9 +251,9 @@ export default function StatsPage() {
         {s.avgRating !== null && (
           <div className="card stat-card">
             <span className="stat-card__label">
-              <Star size={14} aria-hidden="true" /> Gennemsnitlig bedømmelse
+              <Star size={14} aria-hidden="true" /> {t("Gennemsnitlig bedømmelse")}
             </span>
-            <strong>{s.avgRating.toLocaleString('da-DK', { maximumFractionDigits: 1 })} / 5</strong>
+            <strong>{s.avgRating.toLocaleString(locale(), { maximumFractionDigits: 1 })} / 5</strong>
             <StarRating value={Math.round(s.avgRating)} size="small" />
           </div>
         )}
@@ -247,7 +261,7 @@ export default function StatsPage() {
 
       {s.years.length > 0 && (
         <section className="card">
-          <SectionTitle icon={CalendarDays}>Steder pr. år</SectionTitle>
+          <SectionTitle icon={CalendarDays}>{t("Steder pr. år")}</SectionTitle>
           <div className="bars">
             {s.years.map(([year, e]) => (
               <div key={year} className="bars__row">
@@ -267,7 +281,7 @@ export default function StatsPage() {
       <div className="stat-columns">
         {s.topCountries.length > 0 && (
           <section className="card">
-            <SectionTitle icon={MapIcon}>Mest besøgte lande</SectionTitle>
+            <SectionTitle icon={MapIcon}>{t("Mest besøgte lande")}</SectionTitle>
             <ol className="rank">
               {s.topCountries.map(([code, n]) => (
                 <li key={code}>
@@ -283,7 +297,7 @@ export default function StatsPage() {
 
         {s.extremes.length > 0 && (
           <section className="card">
-            <SectionTitle icon={Compass}>Yderpunkter</SectionTitle>
+            <SectionTitle icon={Compass}>{t("Yderpunkter")}</SectionTitle>
             <ul className="rank">
               {s.extremes.map((x) => (
                 <li key={x.label}>
@@ -301,7 +315,7 @@ export default function StatsPage() {
 
         {s.favourites.length > 0 && (
           <section className="card">
-            <SectionTitle icon={Heart}>Favoritter</SectionTitle>
+            <SectionTitle icon={Heart}>{t("Favoritter")}</SectionTitle>
             <ol className="rank">
               {s.favourites.map((p) => (
                 <li key={p.id}>
@@ -317,7 +331,7 @@ export default function StatsPage() {
 
         {s.topTags.length > 0 && (
           <section className="card">
-            <SectionTitle icon={Tags}>Din rejsestil</SectionTitle>
+            <SectionTitle icon={Tags}>{t("Din rejsestil")}</SectionTitle>
             <ul className="rank">
               {s.topTags.map(([t, n]) => (
                 <li key={t}>
@@ -331,7 +345,7 @@ export default function StatsPage() {
       </div>
 
       <p className="muted small center">
-        Km rejst er afstanden i lige linje mellem dine steder i den rækkefølge, du har besøgt dem.
+        {t("Km rejst er afstanden i lige linje mellem dine steder i den rækkefølge, du har besøgt dem.")}
       </p>
     </div>
   );

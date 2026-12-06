@@ -4,20 +4,21 @@ import { readPhotoMeta, type PhotoMeta } from './exif';
 import { getSettings } from './account';
 import { URL_STORE } from './storageKeys';
 import type { Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
+import { t } from '../i18n';
 
 const BUCKET = 'photos';
 const URL_TTL = 60 * 60 * 6; // signerede links gælder 6 timer
 
 export function errorMessage(err: unknown): string {
-  if (isNetworkError(err)) return 'Ingen forbindelse til internettet. Tjek dit net, og prøv igen.';
+  if (isNetworkError(err)) return t('Ingen forbindelse til internettet. Tjek dit net, og prøv igen.');
   if (err instanceof Error) return err.message;
   if (err && typeof err === 'object' && 'message' in err) return String((err as { message: unknown }).message);
-  return 'Der opstod en ukendt fejl';
+  return t('Der opstod en ukendt fejl');
 }
 
 function check<T>(res: { data: T; error: unknown }): NonNullable<T> {
   if (res.error) throw res.error;
-  if (res.data == null) throw new Error('Ikke fundet');
+  if (res.data == null) throw new Error(t("Ikke fundet"));
   return res.data as NonNullable<T>;
 }
 
@@ -154,7 +155,7 @@ export function isMissingColumn(err: unknown, column: string): boolean {
   return Boolean(e && (e.code === '42703' || e.code === 'PGRST204' || /does not exist|could not find/i.test(e.message ?? '')) && (e.message ?? '').includes(column));
 }
 
-const NEEDS_SCHEMA = 'Databasen mangler en opdatering. Kør supabase/schema.sql igen i Supabase (SQL Editor).';
+const NEEDS_SCHEMA = t('Databasen mangler en opdatering. Kør supabase/schema.sql igen i Supabase (SQL Editor).');
 
 // ─── Profil ──────────────────────────────────────────────────────────────
 export async function getProfile(userId: string): Promise<Profile | null> {
@@ -436,4 +437,34 @@ export async function updateTrip(id: string, patch: Partial<Pick<Trip, 'name' | 
 export async function deleteTrip(id: string): Promise<void> {
   const { error } = await supabase.from('trips').delete().eq('id', id);
   if (error) throw error;
+}
+
+// ─── Billedtekster til søgningen ─────────────────────────────────────────
+export interface CaptionHit {
+  id: string;
+  caption: string;
+  place_id: string;
+  place_name: string;
+  country_code: string | null;
+}
+
+/**
+ * Alle billedtekster (kun billeder med tekst). Hentes samlet, så søgningen kan ignorere
+ * accenter ("pasteis" finder "Pastéis") og også virker uden net.
+ */
+export async function listCaptions(): Promise<CaptionHit[]> {
+  const { data, error } = await supabase
+    .from('photos')
+    .select('id, caption, place_id, places(name, country_code)')
+    .not('caption', 'is', null)
+    .limit(5000);
+  if (error) return []; // søgningen i steder og rejser virker stadig
+  type Row = { id: string; caption: string; place_id: string; places: { name: string; country_code: string | null } | null };
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    id: r.id,
+    caption: r.caption,
+    place_id: r.place_id,
+    place_name: r.places?.name ?? '',
+    country_code: r.places?.country_code ?? null,
+  }));
 }

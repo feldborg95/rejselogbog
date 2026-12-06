@@ -3,6 +3,7 @@ import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { supabase } from './supabase';
 import type { Photo, Place, Profile, Trip } from './types';
 import { PREFS_KEY, URL_STORE } from './storageKeys';
+import { lang, locale, t } from '../i18n';
 
 const BUCKET = 'photos';
 const PAGE = 1000; // Supabase returnerer højst 1000 rækker ad gangen
@@ -58,7 +59,7 @@ function csvCell(v: unknown): string {
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const README = (date: string, withPhotos: boolean) => `REJSELOGBOG – DINE DATA
+const README_DA = (date: string, withPhotos: boolean) => `REJSELOGBOG – DINE DATA
 Eksporteret ${date}
 
 Det her er alt, hvad Rejselogbog har gemt om dig. Filerne er i åbne formater,
@@ -71,6 +72,22 @@ ${withPhotos ? '  billeder/       Dine billeder, én mappe pr. sted (navngivet "
 Billederne er de formindskede kopier, appen har gemt, uden GPS og andre metadata.
 `;
 
+const README_EN = (date: string, withPhotos: boolean) => `REJSELOGBOG – YOUR DATA
+Exported ${date}
+
+This is everything Rejselogbog has stored about you. The files use open formats,
+so you can use them without the app:
+
+  data.json       Everything in one file: profile, settings, trips, places and photos (for software)
+  steder.csv      Your places as a spreadsheet – opens in Excel, Numbers or Google Sheets
+  steder.geojson  Your places as map points – opens in e.g. Google Earth or geojson.io
+${withPhotos ? '  billeder/       Your photos, one folder per place (named "date place")\n' : '  (Photos are not included in this export)\n'}
+The photos are the resized copies stored by the app, without GPS or other metadata.
+(File and folder names are kept in Danish so backups can be restored in any language.)
+`;
+
+const README = (date: string, withPhotos: boolean) => (lang === 'en' ? README_EN : README_DA)(date, withPhotos);
+
 export interface ExportProgress {
   done: number;
   total: number;
@@ -81,7 +98,7 @@ export async function exportMyData(
   withPhotos: boolean,
   onProgress: (p: ExportProgress) => void,
 ): Promise<{ blob: Blob; filename: string }> {
-  onProgress({ done: 0, total: 1, label: 'Henter dine data…' });
+  onProgress({ done: 0, total: 1, label: t("Henter dine data…") });
   const { data: auth } = await supabase.auth.getUser();
   const [profiles, trips, places, photos] = await Promise.all([
     fetchAll<Profile>('profiles'),
@@ -144,7 +161,7 @@ export async function exportMyData(
     })),
   };
 
-  const header = ['Navn', 'Land', 'Landekode', 'Fra', 'Til', 'Status', 'Stjerner', 'Mærker', 'Rejse', 'Breddegrad', 'Længdegrad', 'Billeder', 'Noter'];
+  const header = ['Navn', 'Land', 'Landekode', 'Fra', 'Til', 'Status', 'Stjerner', 'Mærker', 'Rejse', 'Breddegrad', 'Længdegrad', 'Billeder', 'Noter'].map((h) => t(h));
   const csv =
     '﻿' + // BOM, så Excel viser æ, ø og å korrekt
     [header, ...places.map((p) => [
@@ -153,7 +170,7 @@ export async function exportMyData(
       p.country_code,
       p.visited_from,
       p.visited_to,
-      p.status === 'wishlist' ? 'Ønske' : 'Besøgt',
+      t(p.status === 'wishlist' ? 'Ønske' : 'Besøgt'),
       p.rating,
       p.tags,
       p.trip_id ? tripName.get(p.trip_id) : '',
@@ -204,7 +221,7 @@ export async function exportMyData(
   };
 
   const date = exportedAt.toISOString().slice(0, 10);
-  add('LÆS MIG.txt', strToU8(README(exportedAt.toLocaleString('da-DK'), withPhotos)), true);
+  add('LÆS MIG.txt', strToU8(README(exportedAt.toLocaleString(locale()), withPhotos)), true);
   add('data.json', strToU8(JSON.stringify(json, null, 2)), true);
   add('steder.csv', strToU8(csv), true);
   add('steder.geojson', strToU8(JSON.stringify(geojson, null, 2)), true);
@@ -212,7 +229,7 @@ export async function exportMyData(
   const failed: string[] = [];
   if (withPhotos && photos.length) {
     let done = 0;
-    onProgress({ done, total: photos.length, label: 'Henter billeder…' });
+    onProgress({ done, total: photos.length, label: t("Henter billeder…") });
     // Hent 4 billeder ad gangen
     const queue = [...sortedPhotos];
     const worker = async () => {
@@ -220,13 +237,13 @@ export async function exportMyData(
         const { data, error } = await supabase.storage.from(BUCKET).download(ph.storage_path);
         if (error || !data) failed.push(ph.storage_path);
         else add(photoFile.get(ph.id)!, new Uint8Array(await data.arrayBuffer()), false); // JPEG kan ikke komprimeres mere
-        onProgress({ done: ++done, total: photos.length, label: 'Henter billeder…' });
+        onProgress({ done: ++done, total: photos.length, label: t("Henter billeder…") });
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
   }
   if (failed.length) {
-    add('FEJL.txt', strToU8(`Disse billeder kunne ikke hentes:\n${failed.join('\n')}\n`), true);
+    add('FEJL.txt', strToU8(`${t('Disse billeder kunne ikke hentes:')}\n${failed.join('\n')}\n`), true);
   }
 
   zip.end();
@@ -270,18 +287,18 @@ async function listAllFiles(userId: string): Promise<string[]> {
 }
 
 export async function deleteMyAccount(userId: string, onProgress: (label: string) => void): Promise<void> {
-  onProgress('Finder dine billeder…');
+  onProgress(t('Finder dine billeder…'));
   const files = await listAllFiles(userId);
   for (let i = 0; i < files.length; i += 100) {
-    onProgress(`Sletter billeder… ${Math.min(i + 100, files.length)} af ${files.length}`);
+    onProgress(t('Sletter billeder… {0} af {1}', { 0: Math.min(i + 100, files.length), 1: files.length }));
     const { error } = await supabase.storage.from(BUCKET).remove(files.slice(i, i + 100));
     if (error) throw error;
   }
-  onProgress('Sletter konto og alle data…');
+  onProgress(t('Sletter konto og alle data…'));
   const { error } = await supabase.rpc('delete_my_account');
   if (error) {
     if (/delete_my_account|function/i.test(error.message)) {
-      throw new Error('Databasen mangler funktionen til at slette kontoen. Kør supabase/schema.sql igen i Supabase og prøv igen.');
+      throw new Error(t("Databasen mangler funktionen til at slette kontoen. Kør supabase/schema.sql igen i Supabase og prøv igen."));
     }
     throw error;
   }

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { t } from '../i18n';
 
 export default function NewPasswordPage() {
   const { doneRecovering } = useAuth();
@@ -22,10 +23,10 @@ export default function NewPasswordPage() {
   return (
     <div className="auth">
       <div className="card auth__card">
-        <h2>Vælg en ny adgangskode</h2>
+        <h2>{t("Vælg en ny adgangskode")}</h2>
         <form className="form" onSubmit={submit}>
           <label>
-            Ny adgangskode
+            {t("Ny adgangskode")}
             <input
               type="password"
               required
@@ -37,7 +38,7 @@ export default function NewPasswordPage() {
           </label>
           {error && <p className="alert alert--error">{error}</p>}
           <button className="btn btn--primary btn--block" disabled={busy}>
-            {busy ? 'Gemmer…' : 'Gem adgangskode'}
+            {busy ? t("Gemmer…") : t("Gem adgangskode")}
           </button>
         </form>
       </div>

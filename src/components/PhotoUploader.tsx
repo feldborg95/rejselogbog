@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { errorMessage, uploadPhoto, type UploadedPhoto } from '../lib/api';
+import { t } from '../i18n';
 
 interface Props {
   userId: string;
@@ -61,7 +62,7 @@ export default function PhotoUploader({ userId, placeId, onUploaded }: Props) {
               <div className="progress__bar" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
             </div>
             <span>
-              Uploader {Math.min(progress.done + 1, progress.total)} af {progress.total}…
+              {t("Uploader")} {Math.min(progress.done + 1, progress.total)} {t("af")} {progress.total}…
             </span>
           </>
         ) : (
@@ -69,8 +70,8 @@ export default function PhotoUploader({ userId, placeId, onUploaded }: Props) {
             <span className="dropzone__icon">
               <ImagePlus size={30} strokeWidth={1.8} aria-hidden="true" />
             </span>
-            <strong>Tilføj billeder</strong>
-            <span className="muted small">Træk billeder hertil eller klik for at vælge</span>
+            <strong>{t("Tilføj billeder")}</strong>
+            <span className="muted small">{t("Træk billeder hertil eller klik for at vælge")}</span>
           </>
         )}
         <input
@@ -84,7 +85,7 @@ export default function PhotoUploader({ userId, placeId, onUploaded }: Props) {
       </div>
       {errors.length > 0 && (
         <div className="alert alert--error">
-          Nogle billeder kunne ikke uploades:
+          {t("Nogle billeder kunne ikke uploades:")}
           <ul>
             {errors.map((e) => (
               <li key={e}>{e}</li>

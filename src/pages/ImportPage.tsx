@@ -12,6 +12,7 @@ import { formatPeriod, plural } from '../lib/format';
 import { formatKm } from '../lib/travel';
 import { groupPhotos, matchPlace, placesByDistance, sleep, type ImportPhoto, type PhotoGroup } from '../lib/importer';
 import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
+import { t } from '../i18n';
 
 type Phase = 'pick' | 'reading' | 'locating' | 'review' | 'importing' | 'done';
 
@@ -159,11 +160,11 @@ function PhotoImport() {
 
   async function runImport() {
     if (missingName) {
-      setError('Giv alle nye steder et navn – eller fravælg dem.');
+      setError(t("Giv alle nye steder et navn – eller fravælg dem."));
       return;
     }
     if (tripChoice === NEW_TRIP && !newTripName.trim()) {
-      setError('Giv den nye rejse et navn.');
+      setError(t("Giv den nye rejse et navn."));
       return;
     }
     setError(null);
@@ -178,7 +179,7 @@ function PhotoImport() {
       try {
         tripId = (await createTrip(newTripName.trim())).id;
       } catch (err) {
-        errs.push(`Rejsen kunne ikke oprettes: ${errorMessage(err)}`);
+        errs.push(t('Rejsen kunne ikke oprettes: {0}', { 0: errorMessage(err) }));
       }
     }
 
@@ -259,8 +260,7 @@ function PhotoImport() {
   return (
     <>
       <p className="muted">
-        Vælg en masse feriebilleder på én gang. Appen læser, hvor og hvornår de er taget, og foreslår steder og datoer.
-        Billederne gemmes uden GPS-data.
+        {t("Vælg en masse feriebilleder på én gang. Appen læser, hvor og hvornår de er taget, og foreslår steder og datoer. Billederne gemmes uden GPS-data.")}
       </p>
       {error && <p className="alert alert--error">{error}</p>}
 
@@ -281,8 +281,8 @@ function PhotoImport() {
           <span className="dropzone__icon">
             <Images size={36} strokeWidth={1.8} aria-hidden="true" />
           </span>
-          <strong>Vælg billeder</strong>
-          <span className="muted small">Træk dem hertil, eller klik for at vælge – gerne mange på én gang</span>
+          <strong>{t("Vælg billeder")}</strong>
+          <span className="muted small">{t("Træk dem hertil, eller klik for at vælge – gerne mange på én gang")}</span>
           <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => start(e.target.files)} />
         </div>
       )}
@@ -290,16 +290,16 @@ function PhotoImport() {
       {(phase === 'reading' || phase === 'locating' || phase === 'importing') && (
         <div className="card import-progress">
           <strong>
-            {phase === 'reading' && `Læser billeder… ${progress.done} af ${progress.total}`}
-            {phase === 'locating' && `Finder stednavne… ${progress.done} af ${progress.total}`}
-            {phase === 'importing' && `Uploader billeder… ${progress.done} af ${progress.total}`}
+            {phase === 'reading' && t("Læser billeder… {0} af {1}", { 0: progress.done, 1: progress.total })}
+            {phase === 'locating' && t("Finder stednavne… {0} af {1}", { 0: progress.done, 1: progress.total })}
+            {phase === 'importing' && t("Uploader billeder… {0} af {1}", { 0: progress.done, 1: progress.total })}
           </strong>
           <div className="progress progress--world">
             <div className="progress__bar" style={{ width: `${pct}%` }} />
           </div>
           <span className="muted small">
-            {phase === 'locating' && 'Stednavne slås op hos OpenStreetMap – ét i sekundet.'}
-            {phase === 'importing' && 'Luk ikke siden, før importen er færdig.'}
+            {phase === 'locating' && t("Stednavne slås op hos OpenStreetMap – ét i sekundet.")}
+            {phase === 'importing' && t("Luk ikke siden, før importen er færdig.")}
           </span>
         </div>
       )}
@@ -307,9 +307,8 @@ function PhotoImport() {
       {phase === 'review' && (
         <>
           <p className="import-summary">
-            Vi fandt <strong>{plural(groups.filter((g) => g.lat !== null).length, 'sted', 'steder')}</strong> i{' '}
-            {plural(groups.reduce((n, g) => n + g.photos.length, 0), 'billede', 'billeder')}. Tjek forslagene og tryk
-            importér.
+            {t("Vi fandt")} <strong>{plural(groups.filter((g) => g.lat !== null).length, 'sted', 'steder')}</strong> i{' '}
+            {plural(groups.reduce((n, g) => n + g.photos.length, 0), 'billede', 'billeder')}{t(". Tjek forslagene og tryk importér.")}
           </p>
 
           <div className="import-groups">
@@ -336,31 +335,31 @@ function PhotoImport() {
                   <div className="import-group__info">
                     <strong>
                       {g.lat === null
-                        ? '❓ Billeder uden GPS-position'
+                        ? t("❓ Billeder uden GPS-position")
                         : `${flagEmoji(plan.target === 'new' ? plan.country_code : places.find((p) => p.id === plan.target)?.country_code)} ${
                             plan.target === 'new'
-                              ? plan.name || 'Ukendt sted'
-                              : (places.find((p) => p.id === plan.target)?.name ?? 'Springes over')
+                              ? plan.name || t('Ukendt sted')
+                              : (places.find((p) => p.id === plan.target)?.name ?? t('Springes over'))
                           }`}
                     </strong>
                     <span className="muted small">
                       {[plural(g.photos.length, 'billede', 'billeder'), formatPeriod(g.from, g.to)].filter(Boolean).join(' · ')}
                     </span>
                     {g.lat === null && (
-                      <span className="muted small">Vælg hvilket sted de hører til – eller spring dem over.</span>
+                      <span className="muted small">{t("Vælg hvilket sted de hører til – eller spring dem over.")}</span>
                     )}
                   </div>
 
                   <div className="import-group__controls">
-                    <select value={plan.target} onChange={(e) => chooseTarget(g, e.target.value)} aria-label="Hvor skal billederne hen?">
-                      <option value="">🚫 Spring over</option>
-                      {g.lat !== null && <option value="new">➕ Nyt sted</option>}
-                      <optgroup label="Dine steder">
+                    <select value={plan.target} onChange={(e) => chooseTarget(g, e.target.value)} aria-label={t("Hvor skal billederne hen?")}>
+                      <option value="">{t("🚫 Spring over")}</option>
+                      {g.lat !== null && <option value="new">{t("➕ Nyt sted")}</option>}
+                      <optgroup label={t("Dine steder")}>
                         {options.map(({ place, km }) => (
                           <option key={place.id} value={place.id}>
                             {flagEmoji(place.country_code)} {place.name}
-                            {km !== null ? ` (${km < 1 ? 'samme sted' : formatKm(km) + ' væk'})` : ''}
-                            {place.status === 'wishlist' ? ' – ønske' : ''}
+                            {km !== null ? ` (${km < 1 ? 'samme sted' : t('{0} væk', { 0: formatKm(km) })})` : ''}
+                            {place.status === 'wishlist' ? t(" – ønske") : ''}
                           </option>
                         ))}
                       </optgroup>
@@ -369,13 +368,13 @@ function PhotoImport() {
                       <input
                         value={plan.name}
                         maxLength={200}
-                        placeholder="Navn på stedet"
+                        placeholder={t("Navn på stedet")}
                         onChange={(e) => setPlan(g.id, { name: e.target.value })}
-                        aria-label="Navn på det nye sted"
+                        aria-label={t("Navn på det nye sted")}
                       />
                     )}
                     {plan.target && plan.target !== 'new' && (
-                      <span className="small muted">Billederne lægges på det eksisterende sted.</span>
+                      <span className="small muted">{t("Billederne lægges på det eksisterende sted.")}</span>
                     )}
                   </div>
                 </article>
@@ -385,29 +384,29 @@ function PhotoImport() {
 
           <div className="card import-footer">
             <label className="form">
-              <span className="form__label">Saml de importerede steder i en rejse (valgfrit)</span>
+              <span className="form__label">{t("Saml de importerede steder i en rejse (valgfrit)")}</span>
               <select value={tripChoice} onChange={(e) => setTripChoice(e.target.value)}>
-                <option value="">Ingen rejse</option>
+                <option value="">{t("Ingen rejse")}</option>
                 {trips.map((t) => (
                   <option key={t.id} value={t.id}>
                     🧳 {t.name}
                   </option>
                 ))}
-                <option value={NEW_TRIP}>➕ Ny rejse…</option>
+                <option value={NEW_TRIP}>{t("➕ Ny rejse…")}</option>
               </select>
             </label>
             {tripChoice === NEW_TRIP && (
               <input
-                placeholder="Fx Sommerferie 2024"
+                placeholder={t("Fx Sommerferie 2024")}
                 maxLength={120}
                 value={newTripName}
                 onChange={(e) => setNewTripName(e.target.value)}
-                aria-label="Navn på den nye rejse"
+                aria-label={t("Navn på den nye rejse")}
               />
             )}
             {noGps && !plans[noGps.id]?.target && (
               <p className="muted small">
-                {plural(noGps.photos.length, 'billede', 'billeder')} uden GPS springes over, medmindre du vælger et sted til dem.
+                {plural(noGps.photos.length, 'billede', 'billeder')} {t("uden GPS springes over, medmindre du vælger et sted til dem.")}
               </p>
             )}
             <div className="form__actions">
@@ -418,10 +417,10 @@ function PhotoImport() {
                   setPhase('pick');
                 }}
               >
-                Start forfra
+                {t("Start forfra")}
               </button>
               <button className="btn btn--primary" onClick={runImport} disabled={photoCount === 0}>
-                Importér {plural(photoCount, 'billede', 'billeder')}
+                {t("Importér")} {plural(photoCount, 'billede', 'billeder')}
               </button>
             </div>
           </div>
@@ -430,7 +429,7 @@ function PhotoImport() {
 
       {phase === 'done' && (
         <div className="card">
-          <SectionTitle icon={PartyPopper}>Importen er færdig</SectionTitle>
+          <SectionTitle icon={PartyPopper}>{t("Importen er færdig")}</SectionTitle>
           <ul className="rank">
             {results.map((r) => (
               <li key={r.placeId}>
@@ -438,7 +437,7 @@ function PhotoImport() {
                   {flagEmoji(r.countryCode)} {r.name}
                 </Link>
                 <span className="muted small">
-                  {r.created ? 'nyt sted · ' : ''}
+                  {r.created ? t("nyt sted · ") : ''}
                   {plural(r.photos, 'billede', 'billeder')}
                 </span>
               </li>
@@ -446,7 +445,7 @@ function PhotoImport() {
           </ul>
           {failures.length > 0 && (
             <div className="alert alert--error">
-              Noget gik galt undervejs:
+              {t("Noget gik galt undervejs:")}
               <ul>
                 {failures.map((f, i) => (
                   <li key={i}>{f}</li>
@@ -465,10 +464,10 @@ function PhotoImport() {
                 setPhase('pick');
               }}
             >
-              Importér flere
+              {t("Importér flere")}
             </button>
             <Link to="/" className="btn btn--primary">
-              Se kortet
+              {t("Se kortet")}
             </Link>
           </div>
         </div>
@@ -485,12 +484,12 @@ export default function ImportPage() {
   return (
     <div className="page page--medium">
       <Link to="/" className="back">
-        <ArrowLeft size={16} aria-hidden="true" /> Tilbage til kortet
+        <ArrowLeft size={16} aria-hidden="true" /> {t("Tilbage til kortet")}
       </Link>
-      <PageTitle icon={source === 'google' ? History : Images}>Importér</PageTitle>
-      <div className="segmented import-tabs" role="tablist" aria-label="Hvad vil du importere?">
+      <PageTitle icon={source === 'google' ? History : Images}>{t("Importér")}</PageTitle>
+      <div className="segmented import-tabs" role="tablist" aria-label={t("Hvad vil du importere?")}>
         <button role="tab" aria-selected={source === 'billeder'} className={source === 'billeder' ? 'on' : ''} onClick={() => setParams({})}>
-          <Images size={16} aria-hidden="true" /> Billeder
+          <Images size={16} aria-hidden="true" /> {t("Billeder")}
         </button>
         <button
           role="tab"
@@ -498,7 +497,7 @@ export default function ImportPage() {
           className={source === 'google' ? 'on' : ''}
           onClick={() => setParams({ kilde: 'google' })}
         >
-          <History size={16} aria-hidden="true" /> Google Maps-historik
+          <History size={16} aria-hidden="true" /> {t("Google Maps-historik")}
         </button>
       </div>
       {source === 'google' ? <GoogleImport /> : <PhotoImport />}

@@ -7,7 +7,7 @@ import RestoreBackup from '../components/RestoreBackup';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import PrivacyInfo from '../components/PrivacyInfo';
-import { createMissingThumbnails, errorMessage, listPlaces } from '../lib/api';
+import { createMissingThumbnails, errorMessage, listPlaces, listTrips } from '../lib/api';
 import { useUser } from '../lib/auth';
 import { flagEmoji } from '../lib/geocode';
 import { formatMonth, nights, plural } from '../lib/format';
@@ -16,18 +16,21 @@ import { COUNTRIES, countryName } from '../lib/countries';
 import { setPrefs, usePrefs, type ThemePref } from '../lib/prefs';
 import { saveProfile, saveSettings, useAccount } from '../lib/account';
 import { countMyData, deleteMyAccount, downloadBlob, exportMyData, type DataCounts, type ExportProgress } from '../lib/myData';
-import type { PlaceSummary, UserSettings } from '../lib/types';
+import type { PlaceSummary, Trip, UserSettings } from '../lib/types';
+import { locale, t } from '../i18n';
+import { LanguageSegmented } from '../components/LanguagePicker';
+import { useBadges } from '../components/Badges';
 
 const AVATARS = ['🧭', '🌍', '✈️', '🧳', '🗺️', '🏔️', '🏝️', '⛵', '🚂', '🚐', '🏕️', '🎒', '📸', '🌴', '🗼', '🐢', '🦊', '🐧', '🦜', '🐳', '🌻', '☀️', '🌙', '⭐'];
 
 const SECTIONS = [
-  ['profil', 'Profil'],
-  ['app', 'App'],
-  ['udseende', 'Udseende'],
-  ['billeder', 'Billeder'],
-  ['privatliv', 'Privatliv'],
-  ['data', 'Dine data'],
-  ['konto', 'Konto'],
+  ['profil', t('Profil')],
+  ['app', t('App')],
+  ['udseende', t('Udseende')],
+  ['billeder', t('Billeder')],
+  ['privatliv', t('Privatliv')],
+  ['data', t('Dine data')],
+  ['konto', t('Konto')],
 ] as const;
 
 type Msg = { kind: 'success' | 'error'; text: string } | null;
@@ -61,6 +64,9 @@ export default function ProfilePage() {
   const prefs = usePrefs();
   const { profile, settings, loaded } = useAccount();
   const [places, setPlaces] = useState<PlaceSummary[]>([]);
+  const [allPlaces, setAllPlaces] = useState<PlaceSummary[] | null>(null);
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const badges = useBadges(allPlaces, trips);
 
   // Profilformular
   const [name, setName] = useState('');
@@ -70,8 +76,12 @@ export default function ProfilePage() {
   const [settingsMsg, setSettingsMsg] = useState<(Msg & { section: string }) | null>(null);
 
   useEffect(() => {
-    listPlaces()
-      .then((pl) => setPlaces(pl.filter((x) => x.status === 'visited'))) // ønskelisten tæller ikke med
+    Promise.all([listPlaces(), listTrips()])
+      .then(([pl, tr]) => {
+        setAllPlaces(pl);
+        setTrips(tr);
+        setPlaces(pl.filter((x) => x.status === 'visited')); // ønskelisten tæller ikke med
+      })
       .catch(() => setPlaces([]));
   }, []);
 
@@ -87,11 +97,11 @@ export default function ProfilePage() {
     const byCountry = new Map<string, { name: string; code: string | null; count: number }>();
     for (const p of places) {
       const key = p.country_code ?? p.country ?? '?';
-      const entry = byCountry.get(key) ?? { name: p.country ?? 'Ukendt land', code: p.country_code, count: 0 };
+      const entry = byCountry.get(key) ?? { name: p.country ?? t('Ukendt land'), code: p.country_code, count: 0 };
       entry.count++;
       byCountry.set(key, entry);
     }
-    const countries = [...byCountry.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'da'));
+    const countries = [...byCountry.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, locale()));
     const dated = places.map((p) => p.visited_from).filter((d): d is string => Boolean(d)).sort();
     return {
       countries,
@@ -108,7 +118,7 @@ export default function ProfilePage() {
     setProfileMsg(null);
     try {
       await saveProfile(user.id, { display_name: name.trim(), home_country_code: home || null });
-      toast('Profilen er gemt');
+      toast(t("Profilen er gemt"));
     } catch (err) {
       setProfileMsg({ kind: 'error', text: errorMessage(err) });
     } finally {
@@ -120,7 +130,7 @@ export default function ProfilePage() {
     setSettingsMsg(null);
     try {
       await saveSettings(user.id, patch);
-      toast('Indstillingen er gemt');
+      toast(t("Indstillingen er gemt"));
     } catch (err) {
       setSettingsMsg({ section, kind: 'error', text: errorMessage(err) });
     }
@@ -140,41 +150,46 @@ export default function ProfilePage() {
           {settings.avatar}
         </span>
         <div>
-          <h1>Hej{profile?.display_name ? `, ${profile.display_name}` : ''} 👋</h1>
+          <h1>{t("Hej")}{profile?.display_name ? `, ${profile.display_name}` : ''} 👋</h1>
           <p className="muted">
             {homeCode && (
               <>
-                {flagEmoji(homeCode)} Fra {countryName(homeCode)} ·{' '}
+                {flagEmoji(homeCode)} {t("Fra")} {countryName(homeCode)} ·{' '}
               </>
             )}
             {user.email}
           </p>
         </div>
+        {badges.length > 0 && (
+          <Link to="/statistik#milepaele" className="badges-link profile-hero__badges">
+            🏅 {t('{0} af {1} milepæle', { 0: badges.filter((b) => b.achieved).length, 1: badges.length })}
+          </Link>
+        )}
       </header>
 
       <div className="stats stats--large">
         <div>
           <strong>{stats.countryCount}</strong>
-          <span>{stats.countryCount === 1 ? 'land' : 'lande'}</span>
+          <span>{stats.countryCount === 1 ? t("land") : t("lande")}</span>
         </div>
         <div>
           <strong>{places.length}</strong>
-          <span>{places.length === 1 ? 'sted' : 'steder'}</span>
+          <span>{places.length === 1 ? t("sted") : t("steder")}</span>
         </div>
         <div>
           <strong>{stats.photos}</strong>
-          <span>{stats.photos === 1 ? 'billede' : 'billeder'}</span>
+          <span>{stats.photos === 1 ? t("billede") : t("billeder")}</span>
         </div>
         <div>
           <strong>{stats.nights}</strong>
-          <span>{stats.nights === 1 ? 'nat' : 'nætter'} ude</span>
+          <span>{stats.nights === 1 ? t("nat") : t("nætter")} {t("ude")}</span>
         </div>
       </div>
-      {stats.firstTrip && <p className="muted small center">Din første registrerede rejse: {formatMonth(stats.firstTrip)}</p>}
+      {stats.firstTrip && <p className="muted small center">{t("Din første registrerede rejse:")} {formatMonth(stats.firstTrip)}</p>}
 
       {stats.countries.length > 0 && (
         <section className="card">
-          <h2>Lande du har besøgt</h2>
+          <h2>{t("Lande du har besøgt")}</h2>
           <ul className="country-list">
             {stats.countries.map((c) => (
               <li key={c.code ?? c.name}>
@@ -182,7 +197,7 @@ export default function ProfilePage() {
                 <span>
                   {c.name}
                   {c.code && c.code === homeCode && (
-                    <span className="tag">{settings.countHomeCountry ? 'Hjemland' : 'Hjemland · tælles ikke'}</span>
+                    <span className="tag">{settings.countHomeCountry ? t("Hjemland") : t("Hjemland · tælles ikke")}</span>
                   )}
                 </span>
                 <span className="muted small">{plural(c.count, 'sted', 'steder')}</span>
@@ -193,11 +208,11 @@ export default function ProfilePage() {
       )}
       {places.length === 0 && (
         <p className="card muted">
-          Du har ikke tilføjet nogen steder endnu. <Link to="/">Gå til kortet</Link> og sæt din første pin.
+          {t("Du har ikke tilføjet nogen steder endnu.")} <Link to="/">{t("Gå til kortet")}</Link> {t("og sæt din første pin.")}
         </p>
       )}
 
-      <nav className="section-nav" aria-label="Indstillinger">
+      <nav className="section-nav" aria-label={t("Indstillinger")}>
         {SECTIONS.map(([id, label]) => (
           <a key={id} href={`#${id}`}>
             {label}
@@ -207,18 +222,18 @@ export default function ProfilePage() {
 
       {/* ─── Profil ─── */}
       <section className="card settings-section" id="profil">
-        <SectionTitle icon={UserRound}>Profil</SectionTitle>
+        <SectionTitle icon={UserRound}>{t("Profil")}</SectionTitle>
         <form className="form" onSubmit={submitProfile}>
           <label>
-            Visningsnavn
-            <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Dit navn" />
+            {t("Visningsnavn")}
+            <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder={t("Dit navn")} />
           </label>
           <label>
-            Jeg kommer fra
+            {t("Jeg kommer fra")}
             <div className="input-with-prefix">
               <span>{flagEmoji(home)}</span>
               <select value={home} onChange={(e) => setHome(e.target.value)}>
-                <option value="">Vælg land…</option>
+                <option value="">{t("Vælg land…")}</option>
                 {COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name}
@@ -230,15 +245,15 @@ export default function ProfilePage() {
           {profileMsg && <p className={`alert alert--${profileMsg.kind}`}>{profileMsg.text}</p>}
           <div className="form__actions">
             <button className="btn btn--primary" disabled={busy}>
-              {busy ? 'Gemmer…' : 'Gem profil'}
+              {busy ? t("Gemmer…") : t("Gem profil")}
             </button>
           </div>
         </form>
 
         <div className="form__field" style={{ marginTop: '1rem' }}>
-          <span className="form__label">Profilbillede</span>
-          <span className="muted small">Vælg en emoji – vi gemmer ikke billeder af dig.</span>
-          <div className="avatar-grid" role="radiogroup" aria-label="Profilbillede">
+          <span className="form__label">{t("Profilbillede")}</span>
+          <span className="muted small">{t("Vælg en emoji – vi gemmer ikke billeder af dig.")}</span>
+          <div className="avatar-grid" role="radiogroup" aria-label={t("Profilbillede")}>
             {AVATARS.map((a) => (
               <button
                 key={a}
@@ -257,22 +272,26 @@ export default function ProfilePage() {
 
       {/* ─── App ─── */}
       <section className="card settings-section" id="app">
-        <SectionTitle icon={Smartphone}>App på telefonen</SectionTitle>
+        <SectionTitle icon={Smartphone}>{t("App på telefonen")}</SectionTitle>
         <InstallApp />
       </section>
 
       {/* ─── Udseende ─── */}
       <section className="card settings-section" id="udseende">
-        <SectionTitle icon={Palette}>Udseende og kort</SectionTitle>
-        <p className="muted small">Gælder kun denne enhed og gemmes i din browser.</p>
+        <SectionTitle icon={Palette}>{t("Udseende og kort")}</SectionTitle>
+        <p className="muted small">{t("Gælder kun denne enhed og gemmes i din browser.")}</p>
         <div className="form__field">
-          <span className="form__label">Tema</span>
-          <div className="segmented" role="radiogroup" aria-label="Tema">
+          <span className="form__label">{t('Sprog')}</span>
+          <LanguageSegmented />
+        </div>
+        <div className="form__field">
+          <span className="form__label">{t("Tema")}</span>
+          <div className="segmented" role="radiogroup" aria-label={t("Tema")}>
             {(
               [
-                ['system', '💻 Som enheden'],
-                ['light', '☀️ Lys'],
-                ['dark', '🌙 Mørk'],
+                ['system', t('💻 Som enheden')],
+                ['light', t('☀️ Lys')],
+                ['dark', t('🌙 Mørk')],
               ] as [ThemePref, string][]
             ).map(([value, label]) => (
               <button
@@ -288,10 +307,10 @@ export default function ProfilePage() {
           </div>
         </div>
         <div className="form__field">
-          <span className="form__label">Korttype</span>
-          <div className="segmented" role="radiogroup" aria-label="Korttype">
+          <span className="form__label">{t("Korttype")}</span>
+          <div className="segmented" role="radiogroup" aria-label={t("Korttype")}>
             <button role="radio" aria-checked={prefs.base === 'map'} className={prefs.base === 'map' ? 'on' : ''} onClick={() => setPrefs({ base: 'map' })}>
-              <MapIcon size={15} aria-hidden="true" /> Kort (OpenStreetMap)
+              <MapIcon size={15} aria-hidden="true" /> {t("Kort (OpenStreetMap)")}
             </button>
             <button
               role="radio"
@@ -299,26 +318,26 @@ export default function ProfilePage() {
               className={prefs.base === 'satellite' ? 'on' : ''}
               onClick={() => setPrefs({ base: 'satellite' })}
             >
-              <Satellite size={15} aria-hidden="true" /> Satellit (Esri)
+              <Satellite size={15} aria-hidden="true" /> {t("Satellit (Esri)")}
             </button>
           </div>
         </div>
-        <Toggle checked={prefs.countries} onChange={(v) => setPrefs({ countries: v })} title="Farv besøgte lande på kortet" />
+        <Toggle checked={prefs.countries} onChange={(v) => setPrefs({ countries: v })} title={t("Farv besøgte lande på kortet")} />
       </section>
 
       {/* ─── Billeder ─── */}
       <section className="card settings-section" id="billeder">
-        <SectionTitle icon={Camera}>Billeder</SectionTitle>
+        <SectionTitle icon={Camera}>{t("Billeder")}</SectionTitle>
         <div className="form__field">
-          <span className="form__label">Kvalitet ved upload</span>
-          <div className="segmented" role="radiogroup" aria-label="Billedkvalitet">
+          <span className="form__label">{t("Kvalitet ved upload")}</span>
+          <div className="segmented" role="radiogroup" aria-label={t("Billedkvalitet")}>
             <button
               role="radio"
               aria-checked={settings.photoQuality === 'standard'}
               className={settings.photoQuality === 'standard' ? 'on' : ''}
               onClick={() => update('billeder', { photoQuality: 'standard' })}
             >
-              Standard
+              {t("Standard")}
             </button>
             <button
               role="radio"
@@ -326,16 +345,15 @@ export default function ProfilePage() {
               className={settings.photoQuality === 'high' ? 'on' : ''}
               onClick={() => update('billeder', { photoQuality: 'high' })}
             >
-              Høj
+              {t("Høj")}
             </button>
           </div>
           <span className="muted small">
-            Standard: 2048 px, ca. 0,5 MB pr. billede. Høj: 3072 px, ca. 1,2 MB – skarpere, men fylder mere. Gælder nye
-            uploads.
+            {t("Standard: 2048 px, ca. 0,5 MB pr. billede. Høj: 3072 px, ca. 1,2 MB – skarpere, men fylder mere. Gælder nye uploads.")}
           </span>
         </div>
-        <Toggle checked={settings.saveTakenAt} onChange={(v) => update('billeder', { saveTakenAt: v })} title="Gem hvornår billeder er taget">
-          Bruges til at sortere billeder og foreslå datoer. GPS-position gemmes aldrig.
+        <Toggle checked={settings.saveTakenAt} onChange={(v) => update('billeder', { saveTakenAt: v })} title={t("Gem hvornår billeder er taget")}>
+          {t("Bruges til at sortere billeder og foreslå datoer. GPS-position gemmes aldrig.")}
         </Toggle>
         {feedback('billeder')}
         <ThumbnailTool />
@@ -343,36 +361,35 @@ export default function ProfilePage() {
 
       {/* ─── Privatliv ─── */}
       <section className="card settings-section" id="privatliv">
-        <SectionTitle icon={ShieldCheck}>Privatliv</SectionTitle>
-        <Toggle checked={settings.lookupNames} onChange={(v) => update('privatliv', { lookupNames: v })} title="Find stednavne automatisk">
-          Når du klikker på kortet eller importerer billeder, slås stedets navn op hos OpenStreetMap ud fra koordinaterne.
-          Slår du det fra, sendes ingen koordinater – så skriver du selv navnet. Søgefeltet virker stadig.
+        <SectionTitle icon={ShieldCheck}>{t("Privatliv")}</SectionTitle>
+        <Toggle checked={settings.lookupNames} onChange={(v) => update('privatliv', { lookupNames: v })} title={t("Find stednavne automatisk")}>
+          {t("Når du klikker på kortet eller importerer billeder, slås stedets navn op hos OpenStreetMap ud fra koordinaterne. Slår du det fra, sendes ingen koordinater – så skriver du selv navnet. Søgefeltet virker stadig.")}
         </Toggle>
         <Toggle
           checked={settings.countHomeCountry}
           onChange={(v) => update('privatliv', { countHomeCountry: v })}
-          title="Tæl mit hjemland med i statistikken"
+          title={t("Tæl mit hjemland med i statistikken")}
         >
           {homeCode
-            ? `Slår du det fra, tæller ${countryName(homeCode)} ikke med i antal lande og % af verden.`
-            : 'Vælg først dit hjemland under Profil.'}
+            ? t("Slår du det fra, tæller {0} ikke med i antal lande og % af verden.", { 0: countryName(homeCode) })
+            : t("Vælg først dit hjemland under Profil.")}
         </Toggle>
         {feedback('privatliv')}
         <details className="privacy-details">
-          <summary>Sådan behandles dine data</summary>
+          <summary>{t("Sådan behandles dine data")}</summary>
           <PrivacyInfo />
         </details>
       </section>
 
       {/* ─── Dine data ─── */}
       <section className="card settings-section" id="data">
-        <SectionTitle icon={Package}>Dine data</SectionTitle>
+        <SectionTitle icon={Package}>{t("Dine data")}</SectionTitle>
         <DataSection userId={user.id} />
       </section>
 
       {/* ─── Konto ─── */}
       <section className="card settings-section" id="konto">
-        <SectionTitle icon={Settings}>Konto</SectionTitle>
+        <SectionTitle icon={Settings}>{t("Konto")}</SectionTitle>
         <AccountSection email={user.email ?? ''} userId={user.id} />
       </section>
     </div>
@@ -391,7 +408,7 @@ function ThumbnailTool() {
       const n = await createMissingThumbnails((done, total) => setProgress({ done, total }));
       setMsg({
         kind: 'success',
-        text: n ? `${plural(n, 'miniature', 'miniaturer')} er lavet. Oversigterne loader nu hurtigere.` : 'Alle dine billeder har allerede miniaturer 👍',
+        text: n ? t("{0} er lavet. Oversigterne loader nu hurtigere.", { 0: plural(n, 'miniature', 'miniaturer') }) : t("Alle dine billeder har allerede miniaturer 👍"),
       });
     } catch (err) {
       setMsg({ kind: 'error', text: errorMessage(err) });
@@ -402,14 +419,13 @@ function ThumbnailTool() {
 
   return (
     <div className="form__field">
-      <span className="form__label">Hurtigere oversigter</span>
+      <span className="form__label">{t("Hurtigere oversigter")}</span>
       <span className="muted small">
-        Nye billeder får automatisk en lille miniature, så gallerier og kort loader hurtigt. Billeder uploadet før den
-        funktion fandtes, kan få en her.
+        {t("Nye billeder får automatisk en lille miniature, så gallerier og kort loader hurtigt. Billeder uploadet før den funktion fandtes, kan få en her.")}
       </span>
       {progress ? (
         <div className="import-progress">
-          <strong>{progress.total ? `Laver miniaturer… ${progress.done} af ${progress.total}` : 'Finder billeder uden miniature…'}</strong>
+          <strong>{progress.total ? t("Laver miniaturer… {0} af {1}", { 0: progress.done, 1: progress.total }) : t("Finder billeder uden miniature…")}</strong>
           <div className="progress progress--world">
             <div className="progress__bar" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
           </div>
@@ -417,7 +433,7 @@ function ThumbnailTool() {
       ) : (
         <div>
           <button className="btn" onClick={run}>
-            Lav miniaturer til ældre billeder
+            {t("Lav miniaturer til ældre billeder")}
           </button>
         </div>
       )}
@@ -447,11 +463,11 @@ function DataSection({ userId }: { userId: string }) {
       const size =
         blob.size < 1024 * 1024
           ? `${Math.max(1, Math.round(blob.size / 1024))} KB`
-          : `${(blob.size / 1024 / 1024).toLocaleString('da-DK', { maximumFractionDigits: 1 })} MB`;
-      setMsg({ kind: 'success', text: `${filename} er hentet (${size}).` });
-      toast('Dine data er hentet');
+          : `${(blob.size / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
+      setMsg({ kind: 'success', text: t("{0} er hentet ({1}).", { 0: filename, 1: size }) });
+      toast(t("Dine data er hentet"));
     } catch (err) {
-      setMsg({ kind: 'error', text: `Eksporten fejlede: ${errorMessage(err)}` });
+      setMsg({ kind: 'error', text: t("Eksporten fejlede: {0}", { 0: errorMessage(err) }) });
     } finally {
       setProgress(null);
     }
@@ -459,27 +475,27 @@ function DataSection({ userId }: { userId: string }) {
 
   return (
     <>
-      <p>Alt, du har lagt i Rejselogbog, er dit. Du kan når som helst hente det hele med hjem – i åbne formater, der virker uden appen.</p>
+      <p>{t("Alt, du har lagt i Rejselogbog, er dit. Du kan når som helst hente det hele med hjem – i åbne formater, der virker uden appen.")}</p>
       {counts && (
         <ul className="data-counts">
           <li>
-            <strong>{counts.places}</strong> besøgte steder
+            <strong>{counts.places}</strong> {t("besøgte steder")}
           </li>
           <li>
-            <strong>{counts.wishes}</strong> ønsker
+            <strong>{counts.wishes}</strong> {t("ønsker")}
           </li>
           <li>
-            <strong>{counts.trips}</strong> rejser
+            <strong>{counts.trips}</strong> {t("rejser")}
           </li>
           <li>
-            <strong>{counts.photos}</strong> billeder
+            <strong>{counts.photos}</strong> {t("billeder")}
           </li>
         </ul>
       )}
       {progress ? (
         <div className="import-progress">
           <strong>
-            {progress.label} {progress.total > 1 && `${progress.done} af ${progress.total}`}
+            {progress.label} {progress.total > 1 && t("{0} af {1}", { 0: progress.done, 1: progress.total })}
           </strong>
           <div className="progress progress--world">
             <div className="progress__bar" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
@@ -488,21 +504,21 @@ function DataSection({ userId }: { userId: string }) {
       ) : (
         <div className="data-actions">
           <button className="btn btn--primary" onClick={() => run(true)}>
-            <Download size={16} aria-hidden="true" /> Download alt (med billeder)
+            <Download size={16} aria-hidden="true" /> {t("Download alt (med billeder)")}
           </button>
           <button className="btn" onClick={() => run(false)}>
-            <Download size={16} aria-hidden="true" /> Kun data (uden billeder)
+            <Download size={16} aria-hidden="true" /> {t("Kun data (uden billeder)")}
           </button>
         </div>
       )}
       <p className="muted small">
-        Du får en ZIP-fil med <code>data.json</code> (alt samlet), <code>steder.csv</code> (regneark),{' '}
-        <code>steder.geojson</code> (til kortprogrammer som Google Earth) og dine billeder i en mappe pr. sted.
+        {t("Du får en ZIP-fil med")} <code>data.json</code> {t("(alt samlet),")} <code>steder.csv</code> {t("(regneark),")}{' '}
+        <code>steder.geojson</code> {t("(til kortprogrammer som Google Earth) og dine billeder i en mappe pr. sted.")}
       </p>
       <div className="form__field">
-        <span className="form__label">Gendan</span>
+        <span className="form__label">{t("Gendan")}</span>
         <span className="muted small">
-          Læg en backup ind igen – fx på en ny konto. Steder, du allerede har, springes over, så intet bliver dobbelt.
+          {t("Læg en backup ind igen – fx på en ny konto. Steder, du allerede har, springes over, så intet bliver dobbelt.")}
         </span>
         <RestoreBackup userId={userId} onDone={refreshCounts} />
       </div>
@@ -529,7 +545,7 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
     setBusy(null);
     if (error) setMsg({ kind: 'error', text: errorMessage(error) });
     else {
-      setMsg({ kind: 'success', text: `Bekræft skiftet via linket, vi har sendt til ${newEmail.trim()} (og evt. ${email}).` });
+      setMsg({ kind: 'success', text: t("Bekræft skiftet via linket, vi har sendt til {0} (og evt. {1}).", { 0: newEmail.trim(), 1: email }) });
       setNewEmail('');
     }
   }
@@ -537,7 +553,7 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
   async function changePassword(e: FormEvent) {
     e.preventDefault();
     if (pw !== pw2) {
-      setMsg({ kind: 'error', text: 'De to adgangskoder er ikke ens.' });
+      setMsg({ kind: 'error', text: t("De to adgangskoder er ikke ens.") });
       return;
     }
     setBusy('pw');
@@ -546,7 +562,7 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
     setBusy(null);
     if (error) setMsg({ kind: 'error', text: errorMessage(error) });
     else {
-      setMsg({ kind: 'success', text: 'Din adgangskode er ændret.' });
+      setMsg({ kind: 'success', text: t("Din adgangskode er ændret.") });
       setPw('');
       setPw2('');
     }
@@ -557,13 +573,13 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
       <form className="form" onSubmit={changeEmail}>
         <label>
           <span>
-            Skift e-mail <span className="muted small">(nu: {email})</span>
+            {t("Skift e-mail")} <span className="muted small">(nu: {email})</span>
           </span>
           <input type="email" required placeholder="ny@email.dk" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} autoComplete="email" />
         </label>
         <div className="form__actions">
           <button className="btn" disabled={busy === 'email'}>
-            {busy === 'email' ? 'Sender…' : 'Skift e-mail'}
+            {busy === 'email' ? t("Sender…") : t("Skift e-mail")}
           </button>
         </div>
       </form>
@@ -571,17 +587,17 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
       <form className="form" onSubmit={changePassword} style={{ marginTop: '1rem' }}>
         <div className="form__row">
           <label>
-            Ny adgangskode
+            {t("Ny adgangskode")}
             <input type="password" required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
           </label>
           <label>
-            Gentag
+            {t("Gentag")}
             <input type="password" required minLength={6} value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
           </label>
         </div>
         <div className="form__actions">
           <button className="btn" disabled={busy === 'pw'}>
-            {busy === 'pw' ? 'Gemmer…' : 'Skift adgangskode'}
+            {busy === 'pw' ? t("Gemmer…") : t("Skift adgangskode")}
           </button>
         </div>
       </form>
@@ -590,25 +606,25 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
 
       <div className="account-actions">
         <button className="btn" onClick={() => supabase.auth.signOut()}>
-          <LogOut size={16} aria-hidden="true" /> Log ud
+          <LogOut size={16} aria-hidden="true" /> {t("Log ud")}
         </button>
-        <button className="btn" onClick={() => supabase.auth.signOut({ scope: 'global' })} title="Logger ud på telefon, computer osv.">
-          Log ud på alle enheder
+        <button className="btn" onClick={() => supabase.auth.signOut({ scope: 'global' })} title={t("Logger ud på telefon, computer osv.")}>
+          {t("Log ud på alle enheder")}
         </button>
       </div>
 
       <div className="danger-zone">
         <div>
-          <strong>Slet min konto</strong>
-          <span className="muted small block">Sletter permanent alt: profil, steder, rejser, noter og billeder.</span>
+          <strong>{t("Slet min konto")}</strong>
+          <span className="muted small block">{t("Sletter permanent alt: profil, steder, rejser, noter og billeder.")}</span>
         </div>
         <button className="btn btn--danger" onClick={() => setDeleting(true)}>
-          Slet konto…
+          {t("Slet konto…")}
         </button>
       </div>
 
       {deleting && (
-        <Modal title="Slet konto permanent" onClose={closeDelete}>
+        <Modal title={t("Slet konto permanent")} onClose={closeDelete}>
           <DeleteAccount userId={userId} onCancel={closeDelete} />
         </Modal>
       )}
@@ -627,7 +643,7 @@ function DeleteAccount({ userId, onCancel }: { userId: string; onCancel: () => v
       const { blob, filename } = await exportMyData(true, setExporting);
       downloadBlob(blob, filename);
     } catch (err) {
-      setError(`Eksporten fejlede: ${errorMessage(err)}`);
+      setError(t("Eksporten fejlede: {0}", { 0: errorMessage(err) }));
     } finally {
       setExporting(null);
     }
@@ -647,16 +663,15 @@ function DeleteAccount({ userId, onCancel }: { userId: string; onCancel: () => v
   return (
     <div className="form">
       <p>
-        Det her sletter <strong>alt</strong> med det samme: din profil, alle steder, rejser, noter og billeder. Det kan
-        ikke fortrydes – heller ikke af os.
+        {t("Det her sletter")} <strong>{t("alt")}</strong> {t("med det samme: din profil, alle steder, rejser, noter og billeder. Det kan ikke fortrydes – heller ikke af os.")}
       </p>
-      <p className="muted small">Vil du gemme dine minder? Download dem først:</p>
+      <p className="muted small">{t("Vil du gemme dine minder? Download dem først:")}</p>
       <button className="btn" onClick={exportFirst} disabled={!!exporting || !!status}>
-        {exporting ? `${exporting.label} ${exporting.total > 1 ? `${exporting.done}/${exporting.total}` : ''}` : '⬇️ Download alt først'}
+        {exporting ? `${exporting.label} ${exporting.total > 1 ? `${exporting.done}/${exporting.total}` : ''}` : t("⬇️ Download alt først")}
       </button>
       <label>
         <span>
-          Skriv <strong>SLET</strong> for at bekræfte
+          {t("Skriv")} <strong>SLET</strong> {t("for at bekræfte")}
         </span>
         <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" disabled={!!status} />
       </label>
@@ -664,10 +679,10 @@ function DeleteAccount({ userId, onCancel }: { userId: string; onCancel: () => v
       {error && <p className="alert alert--error">{error}</p>}
       <div className="form__actions">
         <button className="btn" onClick={onCancel} disabled={!!status}>
-          Annuller
+          {t("Annuller")}
         </button>
         <button className="btn btn--danger-solid" onClick={run} disabled={confirm.trim().toUpperCase() !== 'SLET' || !!status}>
-          {status ? 'Sletter…' : 'Slet alt permanent'}
+          {status ? t("Sletter…") : t("Slet alt permanent")}
         </button>
       </div>
     </div>

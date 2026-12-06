@@ -9,6 +9,7 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, nights, plural } from '../lib/format';
 import { tagLabel } from '../lib/travel';
 import type { PlaceWithPhotos, Trip } from '../lib/types';
+import { t } from '../i18n';
 
 export default function TimelinePage() {
   const [places, setPlaces] = useState<PlaceWithPhotos[] | null>(null);
@@ -42,8 +43,8 @@ export default function TimelinePage() {
 
   return (
     <div className="page page--medium">
-      <PageTitle icon={BookOpen}>Tidslinje</PageTitle>
-      <p className="muted">Alle dine rejser i rækkefølge – din personlige rejsedagbog.</p>
+      <PageTitle icon={BookOpen}>{t("Tidslinje")}</PageTitle>
+      <p className="muted">{t("Alle dine rejser i rækkefølge – din personlige rejsedagbog.")}</p>
 
       {error && <p className="alert alert--error">{error}</p>}
       {!places && !error && <CardListSkeleton count={4} />}
@@ -51,16 +52,16 @@ export default function TimelinePage() {
         <div className="card empty">
           <p className="empty__icon">📖</p>
           <p className="muted">
-            Tidslinjen fyldes op, når du tilføjer steder, du har besøgt. <Link to="/">Gå til kortet</Link>
+            {t("Tidslinjen fyldes op, når du tilføjer steder, du har besøgt.")} <Link to="/">{t("Gå til kortet")}</Link>
           </p>
         </div>
       )}
 
       {years.length > 1 && (
-        <nav className="year-jump" aria-label="Hop til år">
+        <nav className="year-jump" aria-label={t("Hop til år")}>
           {years.map(([year]) => (
             <a key={year} href={`#aar-${year}`}>
-              {year}
+              {year === 'Uden dato' ? t('Uden dato') : year}
             </a>
           ))}
         </nav>
@@ -72,14 +73,14 @@ export default function TimelinePage() {
           return (
             <section key={year} id={`aar-${year}`} className="timeline__year">
               <h2 className="timeline__year-title">
-                {year}
+                {year === 'Uden dato' ? t('Uden dato') : year}
                 <span className="muted small">
                   {plural(list.length, 'sted', 'steder')}
                   {countries ? ` · ${plural(countries, 'land', 'lande')}` : ''}
                 </span>
                 {year !== 'Uden dato' && (
                   <Link to={`/rejsear/${year}`} className="timeline__year-link small">
-                    Årsoverblik →
+                    {t("Årsoverblik →")}
                   </Link>
                 )}
               </h2>
@@ -122,7 +123,7 @@ export default function TimelinePage() {
                               key={ph.id}
                               to={`/sted/${p.id}`}
                               title={ph.caption ?? undefined}
-                              aria-label={ph.caption ? `${ph.caption} – ${p.name}` : `Billede fra ${p.name}`}
+                              aria-label={ph.caption ? `${ph.caption} – ${p.name}` : t("Billede fra {0}", { 0: p.name })}
                             >
                               <img crossOrigin="anonymous" src={ph.url} alt={ph.caption ?? ''} loading="lazy" />
                             </Link>

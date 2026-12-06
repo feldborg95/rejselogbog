@@ -22,7 +22,13 @@ export async function fakeExternal(target: Page | BrowserContext, names = ['Liss
   await target.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (route) => route.abort());
 }
 
+/** Luk fejringen af nye milepæle automatisk, når den dukker op midt i en test */
+export async function autoDismissCelebrations(p: Page) {
+  await p.addLocatorHandler(p.getByRole('button', { name: /^(Fedt!|Great!)$/ }), (btn) => btn.click());
+}
+
 export async function signUp(p: Page, name: string, email: string) {
+  await autoDismissCelebrations(p);
   await p.goto('/');
   await p.getByRole('tab', { name: 'Opret profil' }).click();
   await p.getByLabel('Dit navn').fill(name);

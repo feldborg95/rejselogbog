@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../i18n';
 
 interface Props {
   value: number | null;
@@ -14,7 +15,7 @@ export default function StarRating({ value, onChange, size = 'normal' }: Props) 
   if (!onChange) {
     if (!value) return null;
     return (
-      <span className={`stars stars--${size}`} aria-label={`${value} ud af 5 stjerner`} title={`${value}/5`}>
+      <span className={`stars stars--${size}`} aria-label={t("{0} ud af 5 stjerner", { 0: value })} title={`${value}/5`}>
         {'★'.repeat(value)}
         <span className="stars__off">{'★'.repeat(5 - value)}</span>
       </span>

@@ -4,6 +4,7 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { tagLabel } from '../lib/travel';
 import StarRating from './StarRating';
+import { t } from '../i18n';
 
 interface Props {
   place: PlaceSummary;
@@ -28,7 +29,7 @@ export default function PlaceCard({ place: p, onHover, prefix }: Props) {
           {[p.country, formatPeriod(p.visited_from, p.visited_to)].filter(Boolean).join(' · ')}
         </span>
         <span className="place-card__meta">
-          {wish && <span className="tag tag--wish">Ønskeliste</span>}
+          {wish && <span className="tag tag--wish">{t("Ønskeliste")}</span>}
           <StarRating value={p.rating} size="small" />
           {p.photo_count > 0 && <span className="muted small">📷 {plural(p.photo_count, 'billede', 'billeder')}</span>}
         </span>

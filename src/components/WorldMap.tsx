@@ -14,6 +14,7 @@ import { chronological, formatKm, routeKm } from '../lib/travel';
 import StarRating from './StarRating';
 import CountryLayer from './CountryLayer';
 import { setPrefs, usePrefs, useResolvedTheme } from '../lib/prefs';
+import { t } from '../i18n';
 
 // Egne SVG-pins i stedet for Leaflets standardikon (som kræver ekstra billedfiler)
 function pinIcon(variant: 'place' | 'pending' | 'active' | 'wish') {
@@ -39,7 +40,7 @@ function clusterIcon(cluster: L.MarkerCluster) {
   const size = n < 10 ? 38 : n < 50 ? 46 : 54;
   return L.divIcon({
     className: `cluster${allWishes ? ' cluster--wish' : ''}`,
-    html: `<span aria-hidden="true">${n}</span><span class="sr-only">${n} steder – klik for at zoome ind</span>`,
+    html: `<span aria-hidden="true">${n}</span><span class="sr-only">${t('{0} steder – klik for at zoome ind', { 0: n })}</span>`,
     iconSize: [size, size],
   });
 }
@@ -134,7 +135,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         const ordered = chronological(list);
         return {
           tripId,
-          name: trips.find((t) => t.id === tripId)?.name ?? 'Rejse',
+          name: trips.find((t) => t.id === tripId)?.name ?? t('Rejse'),
           color: ROUTE_COLORS[i % ROUTE_COLORS.length],
           points: ordered.map((p) => [p.lat, p.lng] as [number, number]),
           km: routeKm(ordered),
@@ -160,7 +161,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
         <>
           <TileLayer
             key="sat"
-            attribution="Satellit &copy; Esri, Maxar, Earthstar Geographics"
+            attribution={`${t("Satellit")} &copy; Esri, Maxar, Earthstar Geographics`}
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
             maxZoom={19}
           />
@@ -210,7 +211,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
           key={p.id}
           position={[p.lat, p.lng]}
           icon={p.id === focus?.id ? ICONS.active : p.status === 'wishlist' ? ICONS.wish : ICONS.place}
-          title={p.status === 'wishlist' ? `Ønske: ${p.name}` : p.name}
+          title={p.status === 'wishlist' ? t("Ønske: {0}", { 0: p.name }) : p.name}
         >
           {!compact && (
             <Popup>
@@ -219,7 +220,7 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
                 <strong>
                   {flagEmoji(p.country_code)} {p.name}
                 </strong>
-                {p.status === 'wishlist' && <span className="tag tag--wish">⭐ Ønskeliste</span>}
+                {p.status === 'wishlist' && <span className="tag tag--wish">{t("⭐ Ønskeliste")}</span>}
                 <StarRating value={p.rating} size="small" />
                 <span className="muted small">
                   {[formatPeriod(p.visited_from, p.visited_to), p.photo_count ? plural(p.photo_count, 'billede', 'billeder') : '']
@@ -238,21 +239,21 @@ export default function WorldMap({ places, onMapClick, pending, focus, compact, 
     </MapContainer>
       {!compact && (
         <div className="map-controls">
-          <div className="map-controls__group" role="radiogroup" aria-label="Korttype">
+          <div className="map-controls__group" role="radiogroup" aria-label={t("Korttype")}>
             <button role="radio" aria-checked={!satellite} className={!satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'map' })}>
-              <MapIcon size={15} aria-hidden="true" /> Kort
+              <MapIcon size={15} aria-hidden="true" /> {t("Kort")}
             </button>
             <button role="radio" aria-checked={satellite} className={satellite ? 'on' : ''} onClick={() => setPrefs({ base: 'satellite' })}>
-              <Satellite size={15} aria-hidden="true" /> Satellit
+              <Satellite size={15} aria-hidden="true" /> {t("Satellit")}
             </button>
           </div>
           <button
             className={`map-controls__toggle${prefs.countries ? ' on' : ''}`}
             aria-pressed={prefs.countries}
             onClick={() => setPrefs({ countries: !prefs.countries })}
-            title="Farv de lande, du har besøgt"
+            title={t("Farv de lande, du har besøgt")}
           >
-            <Palette size={15} aria-hidden="true" /> Farv lande
+            <Palette size={15} aria-hidden="true" /> {t("Farv lande")}
           </button>
         </div>
       )}
