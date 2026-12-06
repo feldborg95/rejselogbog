@@ -38,7 +38,7 @@ async function signUp(p: Page, name: string, email: string) {
   await p.getByLabel('Dit navn').fill(name);
   await p.getByLabel('E-mail').fill(email);
   await p.getByLabel('Adgangskode').fill(password);
-  await p.getByRole('button', { name: 'Opret profil' }).click();
+  await p.locator('form').getByRole('button', { name: 'Opret profil' }).click();
   await expect(p.getByText('Din logbog er tom – endnu!')).toBeVisible();
 }
 
@@ -176,6 +176,6 @@ test('slet konto', async () => {
   // Kan ikke logge ind igen
   await page.getByLabel('E-mail').fill(emailA);
   await page.getByLabel('Adgangskode').fill(password);
-  await page.getByRole('button', { name: 'Log ind' }).click();
+  await page.locator('form').getByRole('button', { name: 'Log ind' }).click();
   await expect(page.getByText('Forkert e-mail eller adgangskode.')).toBeVisible();
 });

@@ -57,7 +57,7 @@ test('appen kan installeres og vises uden net', async ({ page, context }) => {
   // Ryd op: log ind igen og slet testkontoen
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Adgangskode').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log ind' }).click();
+  await page.locator('form').getByRole('button', { name: 'Log ind' }).click();
   await expect(page.locator('.topbar')).toBeVisible();
   await deleteAccount(page);
 });
