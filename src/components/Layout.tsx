@@ -8,7 +8,11 @@ import { setPrefs, useResolvedTheme } from '../lib/prefs';
 import { BookOpen, ChartColumn, Luggage, Map as MapIcon, Moon, Search, Sun, type LucideIcon } from 'lucide-react';
 import Toaster from './Toaster';
 import { useOnline } from '../lib/pwa';
-import { WifiOff } from 'lucide-react';
+import { CloudUpload, WifiOff } from 'lucide-react';
+import { syncOutbox, type SyncResult } from '../lib/api';
+import { useOutbox } from '../lib/outbox';
+import { toast } from '../lib/toast';
+import { plural } from '../lib/format';
 import { t } from '../i18n';
 
 export const APP_NAME = 'Rejselogbog';
@@ -63,6 +67,27 @@ export default function Layout() {
   const { settings } = useAccount();
   const online = useOnline();
 
+  const outbox = useOutbox();
+
+  // Send ændringer lavet uden net: ved start, når nettet kommer tilbage, og jævnligt
+  useEffect(() => {
+    const sync = () => void syncOutbox();
+    sync();
+    window.addEventListener('online', sync);
+    const timer = window.setInterval(sync, 20_000);
+    const onSynced = (e: Event) => {
+      const r = (e as CustomEvent<SyncResult>).detail;
+      if (r.failed.length) toast(t('Nogle ændringer kunne ikke gemmes: {0}', { 0: r.failed[0] }), 'error');
+      else if (r.sent) toast(t('Alt, du lavede uden net, er nu gemt ✓'));
+    };
+    window.addEventListener('rejselogbog:synced', onSynced);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('rejselogbog:synced', onSynced);
+      window.clearInterval(timer);
+    };
+  }, [user.id]);
+
   // Hent profil og indstillinger én gang efter login
   useEffect(() => {
     loadAccount(user.id).catch(() => undefined); // standardindstillinger bruges, hvis det fejler
@@ -108,7 +133,25 @@ export default function Layout() {
       {!online && (
         <div className="offline-banner" role="status">
           <WifiOff size={16} aria-hidden="true" />
-          <span>{t("Du er offline. Du ser dine senest hentede data – ændringer kan ikke gemmes, før du er online igen.")}</span>
+          <span>
+            {t('Du er offline. Du kan stadig tilføje steder, billeder og dagbog – det gemmes på enheden og sendes, når du er online igen.')}
+            {outbox.pending > 0 && <strong> {t('{0} venter.', { 0: plural(outbox.pending, 'ændring', 'ændringer') })}</strong>}
+          </span>
+        </div>
+      )}
+      {online && outbox.pending > 0 && (
+        <div className="offline-banner offline-banner--sync" role="status">
+          <CloudUpload size={16} aria-hidden="true" />
+          <span>
+            {outbox.syncing
+              ? t('Gemmer {0}…', { 0: plural(outbox.pending, 'ændring', 'ændringer') })
+              : t('{0} venter på at blive gemt.', { 0: plural(outbox.pending, 'ændring', 'ændringer') })}
+          </span>
+          {!outbox.syncing && (
+            <button className="link" onClick={() => void syncOutbox()}>
+              {t('Prøv nu')}
+            </button>
+          )}
         </div>
       )}
       <main className="main">

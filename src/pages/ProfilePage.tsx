@@ -18,6 +18,7 @@ import { saveProfile, saveSettings, useAccount } from '../lib/account';
 import { countMyData, deleteMyAccount, downloadBlob, exportMyData, type DataCounts, type ExportProgress } from '../lib/myData';
 import type { PlaceSummary, Trip, UserSettings } from '../lib/types';
 import { locale, t } from '../i18n';
+import { outboxOps } from '../lib/outbox';
 import { LanguageSegmented } from '../components/LanguagePicker';
 import { useBadges } from '../components/Badges';
 
@@ -57,6 +58,12 @@ function Toggle({
       <span className="toggle__switch" aria-hidden="true" />
     </label>
   );
+}
+
+/** Ændringer, der ikke er sendt endnu, slettes ved log ud – spørg først */
+function confirmLogout(): boolean {
+  const pending = outboxOps().length;
+  return pending === 0 || confirm(t('Du har {0}, der endnu ikke er gemt online, fordi du har været uden net. Logger du ud nu, går de tabt. Log ud alligevel?', { 0: plural(pending, 'ændring', 'ændringer') }));
 }
 
 export default function ProfilePage() {
@@ -605,10 +612,10 @@ function AccountSection({ email, userId }: { email: string; userId: string }) {
       {msg && <p className={`alert alert--${msg.kind}`}>{msg.text}</p>}
 
       <div className="account-actions">
-        <button className="btn" onClick={() => supabase.auth.signOut()}>
+        <button className="btn" onClick={() => confirmLogout() && supabase.auth.signOut()}>
           <LogOut size={16} aria-hidden="true" /> {t("Log ud")}
         </button>
-        <button className="btn" onClick={() => supabase.auth.signOut({ scope: 'global' })} title={t("Logger ud på telefon, computer osv.")}>
+        <button className="btn" onClick={() => confirmLogout() && supabase.auth.signOut({ scope: 'global' })} title={t("Logger ud på telefon, computer osv.")}>
           {t("Log ud på alle enheder")}
         </button>
       </div>

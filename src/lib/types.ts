@@ -108,3 +108,14 @@ export interface JournalEntry {
   created_at: string;
   updated_at: string;
 }
+
+/** Punkt på tjeklisten til en planlagt rejse */
+export interface ChecklistItem {
+  id: string;
+  user_id: string;
+  place_id: string;
+  text: string;
+  done: boolean;
+  position: number;
+  created_at: string;
+}

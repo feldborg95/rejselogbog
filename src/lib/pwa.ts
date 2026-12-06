@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import { URL_STORE } from './storageKeys';
+import { clearOutbox } from './outbox';
 
 // ─── Service worker ──────────────────────────────────────────────────────
 // Nye versioner hentes i baggrunden og tages i brug ved næste genindlæsning.
@@ -21,6 +22,8 @@ export async function clearOfflineData() {
     // ignorer
   }
   if ('caches' in window) await Promise.all(PRIVATE_CACHES.map((c) => caches.delete(c).catch(() => false)));
+  // Ændringer, der ikke nåede at blive sendt (inkl. billeder), fjernes også fra enheden
+  await clearOutbox();
 }
 
 // ─── Online / offline ────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ import PlaceForm from '../components/PlaceForm';
 import PlaceCard from '../components/PlaceCard';
 import Modal from '../components/Modal';
 import { CardListSkeleton } from '../components/Skeleton';
-import { createPlace, errorMessage, listPlaces, listTrips } from '../lib/api';
+import { createPlace, errorMessage, listPlaces, listTrips, patchPlace } from '../lib/api';
 import { flagEmoji, reverseGeocode, type GeoResult } from '../lib/geocode';
 import { formatPeriod } from '../lib/format';
 import { chronological, onThisDay, tagLabel } from '../lib/travel';
@@ -20,6 +20,9 @@ import type { PlaceInput, PlaceSummary, Trip } from '../lib/types';
 import { locale, t } from '../i18n';
 import { BadgeCelebration, useBadges } from '../components/Badges';
 import WhereNext from '../components/WhereNext';
+import Countdown from '../components/Countdown';
+import { finishedPlans, nextCountdown, todayIso } from '../lib/planned';
+import { toast } from '../lib/toast';
 
 type View = 'all' | 'visited' | 'wishlist';
 
@@ -60,15 +63,39 @@ export default function MapPage() {
   const [minRating, setMinRating] = useState(0);
 
   useEffect(() => {
-    listPlaces()
-      .then(setPlaces)
-      .catch((err) => setError(errorMessage(err)));
+    const load = () =>
+      listPlaces()
+        .then(setPlaces)
+        .catch((err) => setError(errorMessage(err)));
+    void load();
+    window.addEventListener('rejselogbog:synced', load);
     listTrips()
       .then(setTrips)
       .catch(() => setTrips([]));
+    return () => window.removeEventListener('rejselogbog:synced', load);
   }, []);
 
+  // Planlagte rejser, hvis datoer er passeret, flyttes til dine besøgte steder
+  const [movedHome, setMovedHome] = useState(false);
+  useEffect(() => {
+    if (!places || movedHome) return;
+    setMovedHome(true);
+    const done = finishedPlans(places, todayIso());
+    if (!done.length) return;
+    Promise.all(done.map((p) => patchPlace(p.id, { status: 'visited' }).then(() => p.id)))
+      .then((ids) => {
+        setPlaces((list) => (list ?? []).map((p) => (ids.includes(p.id) ? { ...p, status: 'visited' } : p)));
+        toast(
+          ids.length === 1
+            ? t('Velkommen hjem! {0} er flyttet til dine besøgte steder 🎉', { 0: done[0].name })
+            : t('Velkommen hjem! {0} planlagte steder er flyttet til dine besøgte steder 🎉', { 0: ids.length }),
+        );
+      })
+      .catch(() => undefined); // prøver igen næste gang
+  }, [places, movedHome]);
+
   const all = useMemo(() => places ?? [], [places]);
+  const countdown = useMemo(() => nextCountdown(all, trips, todayIso()), [all, trips]);
   const visited = useMemo(() => all.filter((p) => p.status === 'visited'), [all]);
 
   const stats = useMemo(
@@ -249,6 +276,7 @@ export default function MapPage() {
       </section>
 
       <aside className="sidebar">
+        {countdown && <Countdown data={countdown} />}
         <div className="card">
           <h2>{t("Tilføj et sted")}</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />

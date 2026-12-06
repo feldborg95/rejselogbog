@@ -3,7 +3,9 @@ import { prepareImage, thumbnailFromBlob } from './image';
 import { readPhotoMeta, type PhotoMeta } from './exif';
 import { getSettings } from './account';
 import { URL_STORE } from './storageKeys';
-import type { JournalEntry, Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
+import { clearOutbox, deleteBlob, enqueue, getBlob, isSyncing, loadOutbox, outboxOps, putBlob, removeOp, saveOps, setSyncing } from './outbox';
+import { applyPatches, compact, isLocalId, mergeJournal, newLocalId, pendingPhotoCount, pendingPlaces, remap, type Op } from './outboxModel';
+import type { ChecklistItem, JournalEntry, Photo, PhotoWithUrl, Place, PlaceInput, PlaceSummary, PlaceWithPhotos, Profile, Trip } from './types';
 import { t } from '../i18n';
 
 const BUCKET = 'photos';
@@ -184,7 +186,7 @@ interface PlaceRow extends Place {
   cover: { storage_path: string }[];
 }
 
-export async function listPlaces(): Promise<PlaceSummary[]> {
+async function listPlacesOnline(): Promise<PlaceSummary[]> {
   const rows = check(
     await supabase
       .from('places')
@@ -221,19 +223,15 @@ export async function listPlaces(): Promise<PlaceSummary[]> {
   });
 }
 
-export async function getPlace(id: string): Promise<Place> {
+async function getPlaceOnline(id: string): Promise<Place> {
   return normalize(check(await supabase.from('places').select('*').eq('id', id).single()) as Place);
 }
 
-export async function createPlace(input: PlaceInput): Promise<Place> {
+async function createPlaceOnline(input: PlaceInput): Promise<Place> {
   return normalize(check(await supabase.from('places').insert(input).select().single()) as Place);
 }
 
-export async function updatePlace(id: string, input: PlaceInput): Promise<Place> {
-  return normalize(check(await supabase.from('places').update(input).eq('id', id).select().single()) as Place);
-}
-
-export async function patchPlace(id: string, patch: Partial<PlaceInput>): Promise<Place> {
+async function patchPlaceOnline(id: string, patch: Partial<PlaceInput>): Promise<Place> {
   return normalize(check(await supabase.from('places').update(patch).eq('id', id).select().single()) as Place);
 }
 
@@ -285,7 +283,7 @@ export async function deletePlace(id: string): Promise<void> {
 }
 
 // ─── Billeder ────────────────────────────────────────────────────────────
-export async function listPhotos(placeId: string): Promise<PhotoWithUrl[]> {
+async function listPhotosOnline(placeId: string): Promise<PhotoWithUrl[]> {
   const query = (bySortOrder: boolean) => {
     let q = supabase.from('photos').select('*').eq('place_id', placeId);
     // Din egen rækkefølge først; ellers den rækkefølge, billederne er taget i
@@ -329,6 +327,25 @@ export async function uploadPhoto(
 ): Promise<UploadedPhoto> {
   const settings = getSettings();
   const [img, info] = await Promise.all([prepareImage(file, settings.photoQuality), meta ?? readPhotoMeta(file)]);
+  // Kun hvis brugeren vil have det gemt (Indstillinger → Billeder)
+  const takenAt = settings.saveTakenAt ? (info.takenAt?.toISOString() ?? null) : null;
+  return attempt(
+    async () => {
+      if (isLocalId(placeId)) throw Object.assign(new Error('offline'), { queue: true }); // stedet findes kun på enheden endnu
+      const photo = await uploadPrepared(userId, placeId, img, takenAt);
+      return { ...photo, meta: info };
+    },
+    async () => ({ ...(await queuePhoto(userId, placeId, img, takenAt)), meta: info }),
+  );
+}
+
+/** Upload et færdigbehandlet billede (og miniature) og gem rækken */
+async function uploadPrepared(
+  userId: string,
+  placeId: string,
+  img: { blob: Blob; thumb: Blob; width: number; height: number },
+  takenAt: string | null,
+): Promise<PhotoWithUrl> {
   const path = `${userId}/${placeId}/${crypto.randomUUID()}.jpg`;
 
   const { error: upErr } = await supabase.storage
@@ -348,8 +365,7 @@ export async function uploadPhoto(
       storage_path: path,
       width: img.width,
       height: img.height,
-      // Kun hvis brugeren vil have det gemt (Indstillinger → Billeder)
-      taken_at: settings.saveTakenAt ? (info.takenAt?.toISOString() ?? null) : null,
+      taken_at: takenAt,
     })
     .select()
     .single();
@@ -358,7 +374,7 @@ export async function uploadPhoto(
     throw error;
   }
   const [photo] = await withUrls([data as Photo]);
-  return { ...photo, meta: info };
+  return photo;
 }
 
 export async function updatePhotoCaption(id: string, caption: string | null): Promise<void> {
@@ -367,6 +383,7 @@ export async function updatePhotoCaption(id: string, caption: string | null): Pr
 }
 
 export async function deletePhoto(photo: Photo): Promise<void> {
+  if (isLocalId(photo.id)) return unqueuePhoto(photo.id);
   const { error } = await supabase.storage.from(BUCKET).remove([photo.storage_path, thumbPath(photo.storage_path)]);
   if (error) throw error;
   const { error: delErr } = await supabase.from('photos').delete().eq('id', photo.id);
@@ -477,7 +494,7 @@ function isMissingTable(err: unknown, table: string): boolean {
 }
 
 /** Dagbogsindlæg – for ét sted, flere steder eller (uden argument) alle */
-export async function listJournal(placeIds?: string[]): Promise<JournalEntry[]> {
+async function listJournalOnline(placeIds?: string[]): Promise<JournalEntry[]> {
   let q = supabase.from('journal_entries').select('*');
   if (placeIds) {
     if (!placeIds.length) return [];
@@ -491,17 +508,358 @@ export async function listJournal(placeIds?: string[]): Promise<JournalEntry[]> 
   return (data ?? []) as JournalEntry[];
 }
 
-export async function createJournalEntry(placeId: string, entryDate: string, body: string): Promise<JournalEntry> {
+async function createJournalOnline(placeId: string, entryDate: string, body: string): Promise<JournalEntry> {
   const res = await supabase.from('journal_entries').insert({ place_id: placeId, entry_date: entryDate, body }).select().single();
   if (res.error && isMissingTable(res.error, 'journal_entries')) throw new Error(NEEDS_SCHEMA);
   return check(res) as JournalEntry;
 }
 
-export async function updateJournalEntry(id: string, patch: Partial<Pick<JournalEntry, 'entry_date' | 'body'>>): Promise<JournalEntry> {
+async function updateJournalOnline(id: string, patch: Partial<Pick<JournalEntry, 'entry_date' | 'body'>>): Promise<JournalEntry> {
   return check(await supabase.from('journal_entries').update(patch).eq('id', id).select().single()) as JournalEntry;
 }
 
-export async function deleteJournalEntry(id: string): Promise<void> {
+async function deleteJournalOnline(id: string): Promise<void> {
   const { error } = await supabase.from('journal_entries').delete().eq('id', id);
   if (error) throw error;
+}
+
+// ─── Tjekliste til planlagte rejser ──────────────────────────────────────
+export async function listChecklist(placeId: string): Promise<ChecklistItem[]> {
+  const { data, error } = await supabase
+    .from('checklist_items')
+    .select('*')
+    .eq('place_id', placeId)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true });
+  if (error) {
+    if (isMissingTable(error, 'checklist_items')) return [];
+    throw error;
+  }
+  return (data ?? []) as ChecklistItem[];
+}
+
+export async function addChecklistItems(placeId: string, texts: string[], startPosition = 0): Promise<ChecklistItem[]> {
+  const rows = texts.map((text, i) => ({ place_id: placeId, text, position: startPosition + i }));
+  const res = await supabase.from('checklist_items').insert(rows).select();
+  if (res.error && isMissingTable(res.error, 'checklist_items')) throw new Error(NEEDS_SCHEMA);
+  return check(res) as ChecklistItem[];
+}
+
+export async function setChecklistDone(id: string, done: boolean): Promise<void> {
+  const { error } = await supabase.from('checklist_items').update({ done }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteChecklistItem(id: string): Promise<void> {
+  const { error } = await supabase.from('checklist_items').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ═══ Uden net: udbakke og synkronisering ═════════════════════════════════
+// Ændringer, der laves uden net, lægges i udbakken på enheden (se outbox.ts) og flettes
+// ind i det, appen viser. Når nettet er tilbage, sendes de i den rækkefølge, de blev lavet.
+
+const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+async function currentUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error(t('Du er ikke logget ind.'));
+  return id;
+}
+
+async function pendingOps(): Promise<Op[]> {
+  await loadOutbox();
+  const { data } = await supabase.auth.getSession();
+  return data.session ? outboxOps(data.session.user.id) : [];
+}
+
+/** Prøv online; uden net (eller når det skal vente på noget i udbakken) lægges ændringen i kø */
+async function attempt<T>(online: () => Promise<T>, offline: () => Promise<T>): Promise<T> {
+  if (offlineNow()) return offline();
+  try {
+    return await online();
+  } catch (err) {
+    if (isNetworkError(err) || (err as { queue?: boolean }).queue) {
+      const result = await offline();
+      scheduleSync();
+      return result;
+    }
+    throw err;
+  }
+}
+
+const queueIt = () => Object.assign(new Error('queue'), { queue: true });
+
+/** Senest kendte udgave af hvert sted – så rettelser uden net kan vises med det samme */
+const lastKnown = new Map<string, Place>();
+const remember = <T extends Place>(p: T): T => {
+  lastKnown.set(p.id, p);
+  return p;
+};
+
+/** Midlertidige id'er, der har fået et rigtigt id fra databasen (så sider kan skifte adresse) */
+const syncedIds = new Map<string, string>();
+export const resolveSyncedId = (id: string) => syncedIds.get(id) ?? null;
+
+export async function listPlaces(): Promise<PlaceSummary[]> {
+  const ops = await pendingOps();
+  let list: PlaceSummary[];
+  try {
+    list = await listPlacesOnline();
+  } catch (err) {
+    if (!ops.some((o) => o.kind === 'createPlace') || !isNetworkError(err)) throw err;
+    list = [];
+  }
+  list.forEach(remember);
+  if (!ops.length) return list;
+  const pending = pendingPlaces(ops).map((p) => ({ ...p, photo_count: pendingPhotoCount(ops, p.id), cover_url: null }));
+  return [...pending, ...list.map((p) => ({ ...applyPatches(p, ops), photo_count: p.photo_count + pendingPhotoCount(ops, p.id) }))];
+}
+
+export async function getPlace(id: string): Promise<Place> {
+  const ops = await pendingOps();
+  if (isLocalId(id)) {
+    const synced = resolveSyncedId(id);
+    if (synced) return getPlace(synced);
+    const p = pendingPlaces(ops).find((x) => x.id === id);
+    if (!p) throw new Error(t('Ikke fundet'));
+    return p;
+  }
+  try {
+    return applyPatches(remember(await getPlaceOnline(id)), ops);
+  } catch (err) {
+    const known = lastKnown.get(id);
+    if (known && isNetworkError(err)) return applyPatches(known, ops);
+    throw err;
+  }
+}
+
+export async function createPlace(input: PlaceInput): Promise<Place> {
+  return attempt(
+    async () => remember(await createPlaceOnline(input)),
+    async () => {
+      const userId = await currentUserId();
+      const tempId = newLocalId();
+      await enqueue({ kind: 'createPlace', tempId, input }, userId);
+      return pendingPlaces(outboxOps(userId)).find((p) => p.id === tempId)!;
+    },
+  );
+}
+
+export async function patchPlace(id: string, patch: Partial<PlaceInput>): Promise<Place> {
+  return attempt(
+    async () => {
+      if (isLocalId(id)) throw queueIt();
+      return remember(await patchPlaceOnline(id, patch));
+    },
+    async () => {
+      const userId = await currentUserId();
+      await enqueue({ kind: 'patchPlace', placeId: id, patch }, userId);
+      return getPlace(id).catch(() => applyPatches({ ...(lastKnown.get(id) as Place), id }, outboxOps(userId)));
+    },
+  );
+}
+
+export async function updatePlace(id: string, input: PlaceInput): Promise<Place> {
+  return patchPlace(id, input);
+}
+
+// Billeder i udbakken vises fra enheden (objekt-URL'er, oprettet én gang pr. billede)
+const blobUrls = new Map<string, string>();
+async function blobUrl(key: string): Promise<string> {
+  const known = blobUrls.get(key);
+  if (known) return known;
+  const blob = await getBlob(key);
+  const url = blob ? URL.createObjectURL(blob) : '';
+  if (url) blobUrls.set(key, url);
+  return url;
+}
+
+async function pendingPhotos(ops: Op[], placeId: string): Promise<PhotoWithUrl[]> {
+  const uploads = ops.filter((o): o is Extract<Op, { kind: 'uploadPhoto' }> => o.kind === 'uploadPhoto' && o.placeId === placeId);
+  return Promise.all(
+    uploads.map(async (o) => {
+      const url = await blobUrl(o.blobKey);
+      return {
+        id: o.tempId,
+        user_id: o.userId,
+        place_id: placeId,
+        storage_path: '',
+        caption: null,
+        width: o.width,
+        height: o.height,
+        taken_at: o.takenAt,
+        created_at: o.createdAt,
+        url,
+        thumb_url: (await blobUrl(o.thumbKey)) || url,
+      };
+    }),
+  );
+}
+
+export async function listPhotos(placeId: string): Promise<PhotoWithUrl[]> {
+  const ops = await pendingOps();
+  const online = isLocalId(placeId) ? [] : await listPhotosOnline(placeId);
+  return [...online, ...(await pendingPhotos(ops, placeId))];
+}
+
+async function queuePhoto(userId: string, placeId: string, img: { blob: Blob; thumb: Blob; width: number; height: number }, takenAt: string | null): Promise<PhotoWithUrl> {
+  const tempId = newLocalId();
+  const blobKey = `${tempId}.jpg`;
+  const thumbKey = `${tempId}.thumb.jpg`;
+  await putBlob(blobKey, img.blob);
+  await putBlob(thumbKey, img.thumb);
+  await enqueue({ kind: 'uploadPhoto', tempId, placeId, blobKey, thumbKey, width: img.width, height: img.height, takenAt }, userId);
+  const [photo] = await pendingPhotos(outboxOps(userId), placeId).then((list) => list.filter((p) => p.id === tempId));
+  return photo;
+}
+
+async function unqueuePhoto(tempId: string): Promise<void> {
+  const op = (await pendingOps()).find((o) => o.kind === 'uploadPhoto' && o.tempId === tempId) as Extract<Op, { kind: 'uploadPhoto' }> | undefined;
+  if (!op) return;
+  await removeOp(op.seq);
+  await deleteBlob(op.blobKey);
+  await deleteBlob(op.thumbKey);
+}
+
+export async function listJournal(placeIds?: string[]): Promise<JournalEntry[]> {
+  const ops = await pendingOps();
+  const real = placeIds?.filter((id) => !isLocalId(id));
+  let entries: JournalEntry[] = [];
+  try {
+    entries = await listJournalOnline(real);
+  } catch (err) {
+    if (!isNetworkError(err) || !ops.length) throw err;
+  }
+  return ops.length ? mergeJournal(entries, ops, placeIds) : entries;
+}
+
+export async function createJournalEntry(placeId: string, entryDate: string, body: string): Promise<JournalEntry> {
+  return attempt(
+    async () => {
+      if (isLocalId(placeId)) throw queueIt();
+      return createJournalOnline(placeId, entryDate, body);
+    },
+    async () => {
+      const userId = await currentUserId();
+      const tempId = newLocalId();
+      await enqueue({ kind: 'createJournal', tempId, placeId, entryDate, body }, userId);
+      return mergeJournal([], outboxOps(userId)).find((e) => e.id === tempId)!;
+    },
+  );
+}
+
+export async function updateJournalEntry(id: string, patch: Partial<Pick<JournalEntry, 'entry_date' | 'body'>>): Promise<JournalEntry> {
+  return attempt(
+    async () => {
+      if (isLocalId(id)) throw queueIt();
+      return updateJournalOnline(id, patch);
+    },
+    async () => {
+      const userId = await currentUserId();
+      await saveOps(compact([...outboxOps(), { kind: 'updateJournal', entryId: id, patch, userId, seq: Date.now(), createdAt: new Date().toISOString() } as Op]));
+      const merged = mergeJournal([], outboxOps(userId)).find((e) => e.id === id);
+      return merged ?? ({ id, ...patch } as JournalEntry);
+    },
+  );
+}
+
+export async function deleteJournalEntry(id: string): Promise<void> {
+  return attempt(
+    async () => {
+      if (isLocalId(id)) throw queueIt();
+      return deleteJournalOnline(id);
+    },
+    async () => {
+      const userId = await currentUserId();
+      await saveOps(compact([...outboxOps(), { kind: 'deleteJournal', entryId: id, userId, seq: Date.now(), createdAt: new Date().toISOString() } as Op]));
+    },
+  );
+}
+
+// ─── Synkronisering ──────────────────────────────────────────────────────
+export interface SyncResult {
+  sent: number;
+  failed: string[];
+}
+
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+export function scheduleSync(delay = 4000) {
+  if (syncTimer || typeof window === 'undefined') return;
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    void syncOutbox();
+  }, delay);
+}
+
+async function runOp(op: Op): Promise<void> {
+  switch (op.kind) {
+    case 'createPlace': {
+      const real = await createPlaceOnline(op.input);
+      syncedIds.set(op.tempId, real.id);
+      await saveOps(remap(outboxOps(), op.tempId, real.id));
+      return;
+    }
+    case 'patchPlace':
+      await patchPlaceOnline(op.placeId, op.patch);
+      return;
+    case 'uploadPhoto': {
+      const [blob, thumb] = await Promise.all([getBlob(op.blobKey), getBlob(op.thumbKey)]);
+      if (blob) await uploadPrepared(op.userId, op.placeId, { blob, thumb: thumb ?? blob, width: op.width, height: op.height }, op.takenAt);
+      await deleteBlob(op.blobKey);
+      await deleteBlob(op.thumbKey);
+      return;
+    }
+    case 'createJournal': {
+      const real = await createJournalOnline(op.placeId, op.entryDate, op.body);
+      syncedIds.set(op.tempId, real.id);
+      await saveOps(remap(outboxOps(), op.tempId, real.id));
+      return;
+    }
+    case 'updateJournal':
+      await updateJournalOnline(op.entryId, op.patch);
+      return;
+    case 'deleteJournal':
+      await deleteJournalOnline(op.entryId);
+      return;
+  }
+}
+
+/** Send udbakken. Stopper ved netværksfejl (prøver igen senere); andre fejl springes over og meldes. */
+export async function syncOutbox(): Promise<SyncResult> {
+  const result: SyncResult = { sent: 0, failed: [] };
+  await loadOutbox();
+  if (offlineNow() || isSyncing()) return result;
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId || !outboxOps(userId).length) return result;
+
+  setSyncing(true);
+  try {
+    await saveOps(compact(outboxOps()));
+    for (let op = outboxOps(userId)[0]; op; op = outboxOps(userId)[0]) {
+      try {
+        await runOp(op);
+        result.sent++;
+      } catch (err) {
+        if (isNetworkError(err)) break;
+        result.failed.push(errorMessage(err));
+      }
+      await removeOp(op.seq);
+    }
+  } finally {
+    setSyncing(false);
+  }
+  if (result.sent || result.failed.length) {
+    window.dispatchEvent(new CustomEvent('rejselogbog:synced', { detail: result }));
+  }
+  return result;
+}
+
+/** Tøm udbakken (ved log ud og sletning af konto) */
+export async function discardOutbox(): Promise<void> {
+  blobUrls.forEach((url) => URL.revokeObjectURL(url));
+  blobUrls.clear();
+  await clearOutbox();
 }

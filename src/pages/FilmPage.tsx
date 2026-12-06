@@ -8,6 +8,7 @@ import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-l
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { errorMessage, getTrip, listJournal, listPhotos, listPlaces } from '../lib/api';
+import { loadSharedTrip } from '../lib/share';
 import { arcPath } from '../lib/arc';
 import { buildSlides, shorten, type FilmEntry, type FilmPhoto, type FilmStop, type Slide } from '../lib/film';
 import { flagEmoji } from '../lib/geocode';
@@ -29,6 +30,41 @@ interface Film {
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Byg filmen ud fra stoppene (i rækkefølge), deres billeder og dagbog */
+function makeFilm(
+  title: string,
+  stops: FilmStop[],
+  photos: Map<string, FilmPhoto[]>,
+  entries: Map<string, FilmEntry[]>,
+  fallbackCovers: Map<string, string | null>,
+  backTo: string,
+): Film {
+  const sp = span(stops as Parameters<typeof span>[0]);
+  const countries = new Set(stops.map((s) => s.country_code).filter(Boolean)).size;
+  return {
+    title,
+    subtitle: [formatPeriod(sp.from, sp.to), plural(stops.length, 'stop', 'stop'), countries ? plural(countries, 'land', 'lande') : '']
+      .filter(Boolean)
+      .join(' · '),
+    stops,
+    slides: buildSlides(stops, photos, entries),
+    covers: new Map(stops.map((s) => [s.id, photos.get(s.id)?.[0]?.url ?? fallbackCovers.get(s.id) ?? null])),
+    start: sp.from,
+    end: sp.to,
+    backTo,
+    photoCount: [...photos.values()].reduce((n, l) => n + l.length, 0),
+  };
+}
+
+/** En delt rejse (via hemmeligt link) som film */
+async function loadSharedFilm(token: string): Promise<Film> {
+  const shared = await loadSharedTrip(token);
+  const stops = shared.places;
+  const photos = new Map(stops.map((p) => [p.id, p.photos.map((ph) => ({ id: ph.id, url: ph.url, caption: ph.caption, taken_at: ph.taken_at }))]));
+  const entries = new Map(stops.map((p) => [p.id, p.journal]));
+  return makeFilm(shared.trip.name, stops, photos, entries, new Map(), `/delt/${token}`);
+}
 
 /** Hent alt til filmen: steder, op til et antal billeder pr. sted og dagbogen */
 async function loadFilm(tripId: string | undefined, year: string | undefined): Promise<Film> {
@@ -55,22 +91,7 @@ async function loadFilm(tripId: string | undefined, year: string | undefined): P
   stops.forEach((s, i) => photos.set(s.id, photoLists[i].map((p) => ({ id: p.id, url: p.url, caption: p.caption, taken_at: p.taken_at }))));
   const entries = new Map<string, FilmEntry[]>();
   for (const e of journal) entries.set(e.place_id, [...(entries.get(e.place_id) ?? []), e]);
-
-  const sp = span(stops);
-  const countries = new Set(stops.map((s) => s.country_code).filter(Boolean)).size;
-  return {
-    title,
-    subtitle: [formatPeriod(sp.from, sp.to), plural(stops.length, 'stop', 'stop'), countries ? plural(countries, 'land', 'lande') : '']
-      .filter(Boolean)
-      .join(' · '),
-    stops,
-    slides: buildSlides(stops, photos, entries),
-    covers: new Map(stops.map((s) => [s.id, photos.get(s.id)?.[0]?.url ?? s.cover_url])),
-    start: sp.from,
-    end: sp.to,
-    backTo,
-    photoCount: photoLists.reduce((n, l) => n + l.length, 0),
-  };
+  return makeFilm(title, stops, photos, entries, new Map(stops.map((s) => [s.id, s.cover_url])), backTo);
 }
 
 /** Kortet bag filmen: flyver til det aktuelle stop og tegner ruten, så langt vi er nået */
@@ -125,7 +146,7 @@ function Fly({ stops, current }: { stops: FilmStop[]; current: number }) {
 }
 
 export default function FilmPage() {
-  const { id, year } = useParams();
+  const { id, year, token } = useParams();
   const navigate = useNavigate();
   const [film, setFilm] = useState<Film | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,13 +160,13 @@ export default function FilmPage() {
 
   useEffect(() => {
     let alive = true;
-    loadFilm(id, year)
+    (token ? loadSharedFilm(token) : loadFilm(id, year))
       .then((f) => alive && setFilm(f))
       .catch((err) => alive && setError(errorMessage(err)));
     return () => {
       alive = false;
     };
-  }, [id, year]);
+  }, [id, year, token]);
 
   const slides = film?.slides ?? [];
   const slide = slides[index];

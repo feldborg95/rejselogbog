@@ -10,7 +10,10 @@ import PhotoGallery from '../components/PhotoGallery';
 import WorldMap from '../components/WorldMap';
 import StarRating from '../components/StarRating';
 import Journal from '../components/Journal';
-import { deletePlace, errorMessage, getPlace, getTrip, listPhotos, patchPlace, updatePlace, type UploadedPhoto } from '../lib/api';
+import Checklist from '../components/Checklist';
+import { daysUntil, todayIso } from '../lib/planned';
+import { deletePlace, errorMessage, getPlace, getTrip, listPhotos, patchPlace, resolveSyncedId, updatePlace, type UploadedPhoto } from '../lib/api';
+import { isLocalId } from '../lib/outboxModel';
 import { dayRange } from '../lib/exif';
 import { distanceKm } from '../lib/travel';
 import { tagLabel } from '../lib/travel';
@@ -55,6 +58,17 @@ export default function PlacePage() {
       cancelled = true;
     };
   }, [id]);
+
+  // Når ændringer lavet uden net er sendt: skift til stedets rigtige adresse og hent det friske
+  useEffect(() => {
+    const onSynced = () => {
+      const real = isLocalId(id) ? resolveSyncedId(id) : null;
+      if (real) navigate(`/sted/${real}`, { replace: true });
+      else if (!isLocalId(id)) listPhotos(id).then(setPhotos).catch(() => undefined);
+    };
+    window.addEventListener('rejselogbog:synced', onSynced);
+    return () => window.removeEventListener('rejselogbog:synced', onSynced);
+  }, [id, navigate]);
 
   // Hent navnet på rejsen, stedet hører til
   const tripId = place?.trip_id ?? null;
@@ -169,6 +183,11 @@ export default function PlacePage() {
           </p>
           <div className="place-header__meta">
             {wish && <span className="tag tag--wish">{t("⭐ Ønskeliste")}</span>}
+            {wish && place.visited_from && daysUntil(place.visited_from, todayIso()) > 0 && (
+              <span className="tag tag--planned">
+                {daysUntil(place.visited_from, todayIso()) === 1 ? t('✈️ I morgen!') : t('✈️ Om {0} dage', { 0: daysUntil(place.visited_from, todayIso()) })}
+              </span>
+            )}
             <StarRating value={place.rating} />
             {trip && (
               <Link to={`/rejser/${trip.id}`} className="tag tag--trip">
@@ -211,6 +230,9 @@ export default function PlacePage() {
         </div>
       )}
       {error && <p className="alert alert--error">{error}</p>}
+      {isLocalId(place.id) && (
+        <p className="alert alert--info pending-note">{t('⏳ Stedet er gemt på enheden og sendes, så snart du er online igen.')}</p>
+      )}
 
       {!wish && dateSuggestion && !dismissDates && (
         <div className="suggest-banner">
@@ -250,6 +272,7 @@ export default function PlacePage() {
           )}
 
           {!wish && <Journal place={place} photos={photos} />}
+          {wish && <Checklist placeId={place.id} />}
 
           <h2 className="section-title">
             {t("Billeder")} <span className="muted">({photos.length})</span>

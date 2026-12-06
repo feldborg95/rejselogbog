@@ -123,6 +123,11 @@ export default function PlaceForm({ initial, submitLabel, onSubmit, onCancel }: 
           />
         </label>
       </div>
+      {wishlist && (
+        <p className="muted small form__hint">
+          {t('Med en dato bliver ønsket til en planlagt rejse med nedtælling og tjekliste. Når datoen er passeret, flyttes stedet til dine besøgte steder.')}
+        </p>
+      )}
 
       <label>
         {t("Del af en rejse")}
