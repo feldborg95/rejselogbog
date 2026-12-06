@@ -73,6 +73,7 @@ for (const theme of ['light', 'dark'] as const) {
       ['statistik', () => '/statistik'],
       ['rejseår', () => '/rejsear/2024'],
       ['importér', () => '/importer'],
+      ['importér google', () => '/importer?kilde=google'],
       ['profil', () => '/profil'],
       ['privatliv', () => '/privatliv'],
     ];
@@ -83,6 +84,13 @@ for (const theme of ['light', 'dark'] as const) {
         await audit(`${name} (${theme})`);
       });
     }
+
+    test('google-import: gennemsyn', async () => {
+      await page.goto('/importer?kilde=google');
+      await page.getByLabel('Vælg historik-fil').setInputFiles('tests/fixtures/Timeline.json');
+      await expect(page.locator('.google-trip').first()).toBeVisible();
+      await audit(`google-gennemsyn (${theme})`);
+    });
 
     test('dialog: nyt sted', async () => {
       await page.goto('/');

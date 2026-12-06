@@ -172,8 +172,8 @@ export default function MapPage() {
               <Images size={22} aria-hidden="true" />
             </span>
             <span>
-              <strong>Importér billeder</strong>
-              <span className="muted small block">Steder og datoer findes automatisk ud fra billedernes GPS</span>
+              <strong>Importér billeder eller Google Maps-historik</strong>
+              <span className="muted small block">Steder og datoer findes automatisk – også flere års rejser på én gang</span>
             </span>
           </Link>
         </div>
