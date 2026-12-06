@@ -22,11 +22,16 @@ export default function Journal({ place, photos }: Props) {
 
   useEffect(() => {
     let alive = true;
-    listJournal([place.id])
-      .then((e) => alive && setEntries(e))
-      .catch((err) => alive && setError(errorMessage(err)));
+    const load = () =>
+      listJournal([place.id])
+        .then((e) => alive && setEntries(e))
+        .catch((err) => alive && setError(errorMessage(err)));
+    void load();
+    // Hent igen, når indlæg skrevet uden net er sendt (de får så deres rigtige id)
+    window.addEventListener('rejselogbog:synced', load);
     return () => {
       alive = false;
+      window.removeEventListener('rejselogbog:synced', load);
     };
   }, [place.id]);
 

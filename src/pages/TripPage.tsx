@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '../lib/toast';
-import { ArrowLeft, BookOpen, Clapperboard, Luggage, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clapperboard, Link2, Luggage, Pencil, Share2, Trash2, X } from 'lucide-react';
+import ShareTrip from '../components/ShareTrip';
+import { getShare, type TripShare } from '../lib/share';
 import { PageTitle } from '../components/Title';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Modal from '../components/Modal';
@@ -25,6 +27,12 @@ export default function TripPage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState('');
   const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [sharing, setSharing] = useState(false);
+  const [share, setShare] = useState<TripShare | null>(null);
+
+  useEffect(() => {
+    getShare(id).then(setShare).catch(() => setShare(null));
+  }, [id]);
 
   useEffect(() => {
     setTrip(null);
@@ -123,6 +131,11 @@ export default function TripPage() {
               .join(' · ')}
           </p>
           {trip.description && <p className="trip-description">{trip.description}</p>}
+          {share && (
+            <button className="tag tag--shared" onClick={() => setSharing(true)}>
+              <Link2 size={13} aria-hidden="true" /> {t('Delt via link')}
+            </button>
+          )}
         </div>
         <div className="place-header__actions">
           {stops.length > 0 && (
@@ -130,6 +143,9 @@ export default function TripPage() {
               <Clapperboard size={16} aria-hidden="true" /> {t('Se rejsefilm')}
             </Link>
           )}
+          <button className="btn" onClick={() => setSharing(true)}>
+            <Share2 size={16} aria-hidden="true" /> {t('Del')}
+          </button>
           <button className="btn" onClick={() => setEditing(true)}>
             <Pencil size={16} aria-hidden="true" /> {t("Redigér")}
           </button>
@@ -213,6 +229,8 @@ export default function TripPage() {
           </ol>
         </section>
       )}
+
+      {sharing && <ShareTrip tripId={trip.id} tripName={trip.name} onClose={() => setSharing(false)} onChange={setShare} />}
 
       {editing && (
         <Modal title={t("Redigér rejse")} onClose={closeEdit}>

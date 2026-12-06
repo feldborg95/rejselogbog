@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 
 // Hver side hentes først, når den åbnes – så den første visning loader hurtigt.
@@ -17,6 +17,7 @@ const ImportPage = lazy(() => import('./pages/ImportPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const YearPage = lazy(() => import('./pages/YearPage'));
 const FilmPage = lazy(() => import('./pages/FilmPage'));
+const SharedTripPage = lazy(() => import('./pages/SharedTripPage'));
 import { AuthProvider, useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import { useApplyTheme } from './lib/prefs';
@@ -24,6 +25,19 @@ import { t } from './i18n';
 
 function Routing() {
   const { session, loading, recovering } = useAuth();
+  const location = useLocation();
+
+  // Delte rejser kan ses af alle med linket – logget ind eller ej
+  if (location.pathname.startsWith('/delt/')) {
+    return (
+      <Suspense fallback={<Splash />}>
+        <Routes>
+          <Route path="delt/:token" element={<SharedTripPage />} />
+          <Route path="delt/:token/film" element={<FilmPage />} />
+        </Routes>
+      </Suspense>
+    );
+  }
 
   if (loading) return <Splash />;
   if (recovering) {

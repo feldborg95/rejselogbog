@@ -17,9 +17,12 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Importér billeder**: vælg mange feriebilleder på én gang. Appen læser GPS og dato fra billederne, grupperer dem pr. sted, finder stednavne og lægger dem på eksisterende eller nye steder med datoer udfyldt. Billederne gemmes uden GPS-data
 - **Importér din Google Maps-historik**: Timeline.json fra telefonen (Android/iPhone) eller Google Takeout. Appen finder dit hjem, dine rejser og stederne undervejs – filen læses kun på din enhed
 - **Datoforslag**: uploader du billeder til et sted uden datoer, foreslår appen datoerne ud fra, hvornår billederne er taget
-- **App på telefonen**: kan installeres på hjemmeskærmen (Profil → App) og viser dine senest hentede steder, noter og billeder uden net
+- **App på telefonen**: kan installeres på hjemmeskærmen (Profil → App) og virker også uden net
 - **Profil og indstillinger**: emoji-profilbillede, hjemland, tema, korttype, billedkvalitet og privatlivsvalg (fx slå automatiske stednavne-opslag fra)
 - **Dine data er dine**: gendan fra backup (uden dubletter), download alt (data som JSON, CSV og GeoJSON + alle billeder) som ZIP, og slet din konto permanent med ét klik. Ingen sporing, ingen reklamer – se `/privatliv`
+- **Planlagte rejser**: giv et ønske en dato, så kommer der en nedtælling ("Om 17 dage") på kortet og en tjekliste til pakning og forberedelse. Når datoen er passeret, flyttes stedet automatisk til dine besøgte steder
+- **Del en rejse**: lav et hemmeligt link til én rejse, så familie og venner kan se kort, billeder, dagbog og rejsefilm uden at logge ind. Noter og dagbog kan holdes ude, og linket kan slettes når som helst. Delte sider vises ikke i søgemaskiner
+- **Fuldt offline**: tilføj steder, billeder og dagbog uden net – det gemmes på enheden og sendes automatisk, når du er online igen
 - **Dagbog pr. dag**: skriv et par linjer om hver dag på et sted – dagens billeder vises ved siden af. Rejsen samler det hele "dag for dag", og dagbogen ses også på tidslinjen og i søgningen
 - **Rejsefilm**: en flot fuldskærmsfilm af en rejse eller et helt år – kortet flyver fra stop til stop, billederne glider langsomt ind, og dagbogen fortæller undervejs
 - **Rejsekalender**: dine rejsedage farvet ind år for år, længste tur, travleste måned og hvornår på året du rejser

@@ -210,6 +210,112 @@ create policy "Egne dagbogsindlæg" on public.journal_entries
   );
 
 -- ─────────────────────────────────────────────────────────────
+-- Tjekliste til planlagte rejser (tilføjet i version 8)
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.checklist_items (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  place_id    uuid not null references public.places (id) on delete cascade,
+  text        text not null check (char_length(text) between 1 and 200),
+  done        boolean not null default false,
+  position    integer not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists checklist_place_idx on public.checklist_items (place_id, position);
+
+alter table public.checklist_items enable row level security;
+
+drop policy if exists "Egne tjeklister" on public.checklist_items;
+create policy "Egne tjeklister" on public.checklist_items
+  for all using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.places p where p.id = place_id and p.user_id = auth.uid())
+  );
+
+-- ─────────────────────────────────────────────────────────────
+-- Delte rejser (tilføjet i version 8): et hemmeligt link til én rejse.
+-- Den, der har linket, kan se rejsens besøgte steder, billeder og – hvis
+-- ejeren vil – noter og dagbog. Intet andet. Linket kan slettes når som helst.
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.trip_shares (
+  token        text primary key check (char_length(token) >= 20),
+  trip_id      uuid not null unique references public.trips (id) on delete cascade,
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  show_journal boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+alter table public.trip_shares enable row level security;
+
+drop policy if exists "Egne delinger" on public.trip_shares;
+create policy "Egne delinger" on public.trip_shares
+  for all using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.trips t where t.id = trip_id and t.user_id = auth.uid())
+  );
+
+-- Den delte rejse som ét JSON-dokument. Kører med ejerens rettigheder (security definer),
+-- men kun for den rejse, tokenet peger på.
+create or replace function public.get_shared_trip(share_token text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'trip', jsonb_build_object('name', t.name, 'description', t.description),
+    'owner', (select pr.display_name from public.profiles pr where pr.id = t.user_id),
+    'show_journal', s.show_journal,
+    'places', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', p.id, 'name', p.name, 'country', p.country, 'country_code', p.country_code,
+        'lat', p.lat, 'lng', p.lng, 'visited_from', p.visited_from, 'visited_to', p.visited_to,
+        'rating', p.rating, 'tags', p.tags, 'cover_photo_id', p.cover_photo_id,
+        'notes', case when s.show_journal then p.notes else null end,
+        'photos', coalesce((
+          select jsonb_agg(jsonb_build_object('id', ph.id, 'path', ph.storage_path, 'caption', ph.caption, 'taken_at', ph.taken_at)
+                           order by ph.sort_order nulls last, ph.taken_at nulls last, ph.created_at)
+          from public.photos ph where ph.place_id = p.id), '[]'::jsonb),
+        'journal', case when s.show_journal then coalesce((
+          select jsonb_agg(jsonb_build_object('id', j.id, 'entry_date', j.entry_date, 'body', j.body) order by j.entry_date, j.created_at)
+          from public.journal_entries j where j.place_id = p.id), '[]'::jsonb) else '[]'::jsonb end
+      ) order by p.visited_from nulls last, p.created_at)
+      from public.places p where p.trip_id = t.id and p.status = 'visited'), '[]'::jsonb)
+  )
+  from public.trip_shares s
+  join public.trips t on t.id = s.trip_id
+  where s.token = share_token;
+$$;
+
+revoke all on function public.get_shared_trip(text) from public;
+grant execute on function public.get_shared_trip(text) to anon, authenticated;
+
+-- Må et billede vises, fordi det hører til en delt rejse? (bruges af storage-reglen herunder)
+create or replace function public.is_shared_photo(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.photos ph
+    join public.places p on p.id = ph.place_id
+    join public.trip_shares s on s.trip_id = p.trip_id
+    where p.status = 'visited'
+      and (ph.storage_path = object_name or regexp_replace(ph.storage_path, '\.jpg$', '', 'i') || '.thumb.jpg' = object_name)
+  );
+$$;
+
+revoke all on function public.is_shared_photo(text) from public;
+grant execute on function public.is_shared_photo(text) to anon, authenticated;
+
+-- ─────────────────────────────────────────────────────────────
 -- Adgang for indloggede brugere. Nyere Supabase-projekter giver ikke selv
 -- adgang til nye tabeller, så det gøres eksplicit her. Hvilke rækker man må
 -- se, styres stadig af reglerne (RLS) ovenfor. Ikke-indloggede får ingen adgang.
@@ -220,6 +326,8 @@ grant select, insert, update, delete on public.trips to authenticated;
 grant select, insert, update, delete on public.places to authenticated;
 grant select, insert, update, delete on public.photos to authenticated;
 grant select, insert, update, delete on public.journal_entries to authenticated;
+grant select, insert, update, delete on public.checklist_items to authenticated;
+grant select, insert, update, delete on public.trip_shares to authenticated;
 
 -- ─────────────────────────────────────────────────────────────
 -- Storage: privat bucket. Filer ligger som <user_id>/<place_id>/<fil>
@@ -245,3 +353,9 @@ drop policy if exists "Egne filer: slet" on storage.objects;
 create policy "Egne filer: slet" on storage.objects
   for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Billeder fra delte rejser kan vises af alle med linket (stierne kendes kun via linket)
+drop policy if exists "Delte rejser: læs billeder" on storage.objects;
+create policy "Delte rejser: læs billeder" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'photos' and public.is_shared_photo(name));
