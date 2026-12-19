@@ -32,7 +32,7 @@ Din personlige, digitale rejselogbog: opret en profil, sæt pins på et verdensk
 - **Klik på et land** (når du har zoomet ud): se dine steder, billeder, nætter og første/seneste besøg i landet – og sæt en ny pin derfra
 - **Klynger af pins**, når mange steder ligger tæt, og **selvvalgt forsidebillede og rækkefølge** for billeder (Arrangér billeder)
 - **Farvede lande**: de lande, du har besøgt, farves på kortet (ønsker stiplet lilla), og du ser hvor mange % af verden du har set
-- **Mørk tilstand** (følger enheden eller vælges manuelt, med et rigtigt mørkt kort) og **satellitkort**, som du skifter til direkte på kortet
+- **Mørk tilstand** (følger enheden eller vælges manuelt) og **satellitkort**, som du skifter til direkte på kortet
 - **Dit rejseår**: et flot årsoverblik (`/rejsear`) med lande, km, nye lande, måned for måned og højdepunkter – og et billede, du kan gemme eller dele
 - **Statistik**: lande, % af verden, verdensdele, km rejst, længste tur, flest besøgte land, yderpunkter, favoritter og "dengang for et år siden"
 - **Milepæle**: 29 små præstationer (første pin, 10 lande, over polarcirklen, jorden rundt i km, hele Norden …) med fremskridt og datoen, du nåede dem. Nye milepæle fejres med konfetti
@@ -105,7 +105,7 @@ npm run dev
   Kør den første gang med det samme under *Actions → Hold databasen vågen → Run workflow*.
 - **Databasen vågner:** svarer databasen ikke (fx lige efter en pause), prøver appen selv igen i op til ca. 20 sekunder og viser "Databasen vågner op – et øjeblik…". Svarer den slet ikke, vises en dansk forklaring med en "Prøv igen"-knap.
 - **Påmindelse om backup:** Supabases gratis plan har ingen backup, du selv kan hente. Appen minder dig om at hente dine data, når det er mere end 30 dage siden sidst.
-- **Sikkerheds-headers** ([`vercel.json`](vercel.json)): en Content Security Policy tillader kun scripts fra siden selv (ingen inline-scripts eller fremmede domæner) og kun forbindelser til Supabase, OpenStreetMap, CARTO og Esri. Siden kan ikke lægges ind i en anden side (`frame-ancestors 'none'`), åbnes altid over HTTPS (HSTS), og delte links sendes aldrig videre i `Referer`. `'unsafe-eval'` er nødvendig, fordi HEIC-konverteren til iPhone-billeder bygger funktioner med `new Function`. De samme headers bruges af testserveren, så browsertestene fanger det, hvis reglen kommer til at blokere noget.
+- **Sikkerheds-headers** ([`vercel.json`](vercel.json)): en Content Security Policy tillader kun scripts fra siden selv (ingen inline-scripts eller fremmede domæner) og kun forbindelser til Supabase, OpenStreetMap og Esri. Siden kan ikke lægges ind i en anden side (`frame-ancestors 'none'`), åbnes altid over HTTPS (HSTS), og delte links sendes aldrig videre i `Referer`. `'unsafe-eval'` er nødvendig, fordi HEIC-konverteren til iPhone-billeder bygger funktioner med `new Function`. De samme headers bruges af testserveren, så browsertestene fanger det, hvis reglen kommer til at blokere noget.
 
 ## Opdatering af databasen
 
@@ -153,7 +153,6 @@ vercel.json     SPA-routing, så fx /sted/123 virker ved genindlæsning
 ## Tredjepartstjenester
 
 - Kortfliser: © OpenStreetMap-bidragydere (gratis, ingen API-nøgle, til let/personlig brug)
-- Mørkt kort: © OpenStreetMap-bidragydere © CARTO (Dark Matter, gratis til personlig brug)
 - Satellitbilleder: © Esri, Maxar, Earthstar Geographics (Esri World Imagery)
 - Landegrænser: Natural Earth (public domain), forenklet med `scripts/slim-countries.cjs` til `public/countries.json`
 - Stedsøgning: OpenStreetMap Nominatim (max ca. 1 søgning i sekundet, hvilket appen overholder)
