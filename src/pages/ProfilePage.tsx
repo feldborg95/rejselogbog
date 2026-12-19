@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from '../lib/toast';
-import { Camera, Download, LogOut, Map as MapIcon, Package, Palette, Satellite, Settings, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
+import { Camera, Download, ImagePlus, Trash2, LogOut, Map as MapIcon, Package, Palette, Satellite, Settings, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
 import { SectionTitle } from '../components/Title';
 import InstallApp from '../components/InstallApp';
 import RestoreBackup from '../components/RestoreBackup';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import PrivacyInfo from '../components/PrivacyInfo';
-import { createMissingThumbnails, errorMessage, listPlaces, listTrips } from '../lib/api';
+import { createMissingThumbnails, errorMessage, listPlaces, listTrips, removeAvatarFile, uploadAvatar } from '../lib/api';
+import Avatar from '../components/Avatar';
 import { useUser } from '../lib/auth';
 import { flagEmoji } from '../lib/geocode';
 import { formatMonth, nights, plural } from '../lib/format';
@@ -133,6 +134,37 @@ export default function ProfilePage() {
     }
   }
 
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  async function changeAvatarPhoto(file: File) {
+    setAvatarBusy(true);
+    setSettingsMsg(null);
+    const old = settings.avatarPhoto;
+    try {
+      const path = await uploadAvatar(user.id, file);
+      await saveSettings(user.id, { avatarPhoto: path });
+      await removeAvatarFile(old);
+      toast(t("Dit profilbillede er gemt"));
+    } catch (err) {
+      setSettingsMsg({ section: 'profil', kind: 'error', text: errorMessage(err) });
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function clearAvatarPhoto() {
+    const old = settings.avatarPhoto;
+    await update('profil', { avatarPhoto: null });
+    await removeAvatarFile(old);
+  }
+
+  /** En emoji erstatter et eget billede */
+  async function chooseEmoji(a: string) {
+    const old = settings.avatarPhoto;
+    await update('profil', { avatar: a, avatarPhoto: null });
+    if (old) await removeAvatarFile(old);
+  }
+
   async function update(section: string, patch: Partial<UserSettings>) {
     setSettingsMsg(null);
     try {
@@ -154,7 +186,7 @@ export default function ProfilePage() {
     <div className="page page--narrow profile">
       <header className="profile-hero">
         <span className="profile-hero__avatar" aria-hidden="true">
-          {settings.avatar}
+          <Avatar />
         </span>
         <div>
           <h1>{t("Hej")}{profile?.display_name ? `, ${profile.display_name}` : ''} 👋</h1>
@@ -259,15 +291,40 @@ export default function ProfilePage() {
 
         <div className="form__field" style={{ marginTop: '1rem' }}>
           <span className="form__label">{t("Profilbillede")}</span>
-          <span className="muted small">{t("Vælg en emoji – vi gemmer ikke billeder af dig.")}</span>
+          <span className="muted small">{t("Læg dit eget billede op, eller vælg en emoji. Billedet er privat: kun du kan se det.")}</span>
+          <div className="avatar-upload">
+            <span className="avatar-upload__preview" aria-hidden="true">
+              <Avatar />
+            </span>
+            <label className={`btn${avatarBusy ? ' btn--disabled' : ''}`}>
+              <ImagePlus size={16} aria-hidden="true" />{' '}
+              {avatarBusy ? t("Lægger billedet op…") : settings.avatarPhoto ? t("Skift billede") : t("Upload billede")}
+              <input
+                type="file"
+                accept="image/*,.heic,.heif"
+                className="sr-only"
+                disabled={avatarBusy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void changeAvatarPhoto(file);
+                }}
+              />
+            </label>
+            {settings.avatarPhoto && (
+              <button type="button" className="btn" onClick={() => void clearAvatarPhoto()} disabled={avatarBusy}>
+                <Trash2 size={16} aria-hidden="true" /> {t("Fjern billede")}
+              </button>
+            )}
+          </div>
           <div className="avatar-grid" role="radiogroup" aria-label={t("Profilbillede")}>
             {AVATARS.map((a) => (
               <button
                 key={a}
                 role="radio"
-                aria-checked={settings.avatar === a}
-                className={settings.avatar === a ? 'on' : ''}
-                onClick={() => update('profil', { avatar: a })}
+                aria-checked={!settings.avatarPhoto && settings.avatar === a}
+                className={!settings.avatarPhoto && settings.avatar === a ? 'on' : ''}
+                onClick={() => void chooseEmoji(a)}
               >
                 {a}
               </button>

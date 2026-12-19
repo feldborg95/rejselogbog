@@ -1,6 +1,8 @@
 export interface UserSettings {
-  /** Emoji som profilbillede – vi gemmer ikke billeder af dig */
+  /** Emoji som profilbillede (bruges, når der ikke er et eget billede) */
   avatar: string;
+  /** Eget profilbillede: sti i det private billedlager (<user_id>/profil/…). Kun du kan se det. */
+  avatarPhoto?: string | null;
   /** Tæl hjemlandet med i "lande besøgt" og % af verden */
   countHomeCountry: boolean;
   /** Slå stednavne op hos OpenStreetMap ved klik på kortet og ved import */
