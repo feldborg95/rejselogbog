@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LoadError from '../components/LoadError';
 import { Images, LocateFixed, MapPin, Play, Star } from 'lucide-react';
+import BottomSheet, { type SheetSnap } from '../components/BottomSheet';
 import { Link, useNavigate } from 'react-router-dom';
 import WorldMap, { reducedMotion, type MapFocus } from '../components/WorldMap';
 import CountryPanel from '../components/CountryPanel';
@@ -60,7 +61,8 @@ export default function MapPage() {
   // Kort og liste hænger sammen: musen over et sted fremhæver det begge steder
   const [hover, setHover] = useState<{ id: string; from: 'map' | 'list' } | null>(null);
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
-  const mapRef = useRef<HTMLElement>(null);
+  // Mobil: listen er et panel, man trækker op over kortet
+  const [sheet, setSheet] = useState<SheetSnap>('peek');
   const listRef = useRef<HTMLUListElement>(null);
 
   // Filtre
@@ -171,7 +173,10 @@ export default function MapPage() {
     setFitKey((k) => k + 1); // zoom ud til alle steder igen
   }, [closePlayback]);
 
-  const selectCountry = useCallback((code: string, lat: number, lng: number) => setCountry({ code, lat, lng }), []);
+  const selectCountry = useCallback((code: string, lat: number, lng: number) => {
+    setCountry({ code, lat, lng });
+    setSheet('peek');
+  }, []);
   const closeCountry = useCallback(() => setCountry(null), []);
 
   function resetFilters() {
@@ -222,10 +227,8 @@ export default function MapPage() {
   function showOnMap(id: string) {
     setCountry(null);
     setReveal((r) => ({ id, n: (r?.n ?? 0) + 1 }));
-    // På mobilen ligger kortet over listen
-    if (window.matchMedia('(max-width: 899px)').matches) {
-      mapRef.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-    }
+    // På mobilen ligger listen oven på kortet – fold den sammen, så stedet kan ses
+    setSheet('peek');
   }
 
   async function save(values: PlaceInput) {
@@ -241,7 +244,7 @@ export default function MapPage() {
 
   return (
     <div className="map-page">
-      <section className="map-page__map" ref={mapRef}>
+      <section className="map-page__map">
         {!playing && !country && (
           <div className="map-search" role="search" aria-label={t("Tilføj et sted")}>
             <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} placeholder={t("Tilføj et sted – søg efter by eller land…")} />
@@ -315,7 +318,7 @@ export default function MapPage() {
         </div>}
       </section>
 
-      <aside className="sidebar">
+      <BottomSheet snap={sheet} onSnap={setSheet} label={t("Dine steder")}>
         {countdown && <Countdown data={countdown} />}
         {places && <BackupReminder placeCount={places.length} />}
         {places !== null && (
@@ -464,7 +467,7 @@ export default function MapPage() {
             </ul>
           </>
         )}
-      </aside>
+      </BottomSheet>
 
       <BadgeCelebration badges={badges} />
       {draft && (

@@ -66,8 +66,21 @@ function clusterIcon(cluster: L.MarkerCluster) {
   const n = markers.length;
   const options = markers.map((m) => (m.options.icon?.options ?? {}) as PhotoIconOptions);
   const allWishes = options.every((o) => String(o.className ?? '').includes('pin--wish'));
-  const cover = options.find((o) => o.cover)?.cover;
+  const covers = [...new Set(options.map((o) => o.cover).filter((c): c is string => !!c))];
+  const cover = covers[0];
   const label = `<span class="sr-only">${t('{0} steder – klik for at zoome ind', { 0: n })}</span>`;
+  if (covers.length > 1) {
+    // Mosaik af op til fire forsidebilleder fra stederne i klyngen
+    const tiles = covers
+      .slice(0, 4)
+      .map((c) => `<img src="${escapeAttr(c)}" alt="" crossorigin="anonymous" draggable="false">`)
+      .join('');
+    return L.divIcon({
+      className: `cluster cluster--photo cluster--mosaic mosaic--${Math.min(covers.length, 4)}`,
+      html: `<span class="cluster__tiles" aria-hidden="true">${tiles}</span><span class="cluster__count" aria-hidden="true">${n}</span>${label}`,
+      iconSize: [62, 62],
+    });
+  }
   if (cover) {
     return L.divIcon({
       className: 'cluster cluster--photo',
@@ -460,7 +473,7 @@ export default function WorldMap({
         >
           {!compact && (
             <Popup>
-              <Link to={`/sted/${p.id}`} className="popup">
+              <Link to={`/sted/${p.id}`} className="popup" viewTransition>
                 {p.cover_url && <img crossOrigin="anonymous" src={p.cover_url} alt="" className="popup__img" />}
                 <strong>
                   {flagEmoji(p.country_code)} {p.name}

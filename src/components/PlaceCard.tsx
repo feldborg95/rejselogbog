@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useViewTransitionState } from 'react-router-dom';
 import type { PlaceSummary } from '../lib/types';
 import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
@@ -15,14 +15,17 @@ interface Props {
 
 export default function PlaceCard({ place: p, onHover, prefix }: Props) {
   const wish = p.status === 'wishlist';
+  const to = `/sted/${p.id}`;
+  // Under sideskiftet glider navnet over i overskriften på stedets side
+  const morphing = useViewTransitionState(to);
   return (
-    <Link to={`/sted/${p.id}`} className={`place-card${wish ? ' place-card--wish' : ''}`} onMouseEnter={onHover}>
+    <Link to={to} viewTransition className={`place-card${wish ? ' place-card--wish' : ''}`} onMouseEnter={onHover}>
       <div className="place-card__thumb">
         {p.cover_url ? <img crossOrigin="anonymous" src={p.cover_url} alt="" loading="lazy" /> : <span>{wish ? '⭐' : flagEmoji(p.country_code)}</span>}
         {prefix && <span className="place-card__num">{prefix}</span>}
       </div>
       <div className="place-card__body">
-        <strong>
+        <strong style={morphing ? { viewTransitionName: 'place-title' } : undefined}>
           {flagEmoji(p.country_code)} {p.name}
         </strong>
         <span className="muted small">
