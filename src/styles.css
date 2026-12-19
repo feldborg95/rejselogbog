@@ -5194,6 +5194,14 @@ h1 {
     opacity: 1;
   }
 }
+.leaflet-marker-icon.pin.is-highlighted path {
+  fill: var(--primary);
+}
+.leaflet-marker-icon.pin.is-highlighted > svg,
+.leaflet-marker-icon.photo-pin.is-highlighted .photo-pin__frame {
+  transform: scale(1.2);
+  transition: transform 0.15s ease;
+}
 .leaflet-marker-icon.is-highlighted {
   filter: drop-shadow(0 0 6px rgb(45 212 191 / 0.9));
   z-index: 10000 !important;

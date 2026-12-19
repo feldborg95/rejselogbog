@@ -316,6 +316,42 @@ export default function WorldMap({
   const prefs = usePrefs();
   const markerRefs = useRef(new Map<string, L.Marker>());
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null);
+
+  // Faste ref- og hover-funktioner pr. sted. Nye funktioner ved hver gengivelse får Leaflet til at
+  // tegne alle pins forfra, så de blinker, når musen bevæger sig hen over listen.
+  const hoverRef = useRef(onMarkerHover);
+  hoverRef.current = onMarkerHover;
+  const refFns = useRef(new Map<string, (m: L.Marker | null) => void>());
+  const handlerFns = useRef(new Map<string, L.LeafletEventHandlerFnMap>());
+  function markerRef(id: string) {
+    let fn = refFns.current.get(id);
+    if (!fn) {
+      fn = (m) => {
+        if (m) markerRefs.current.set(id, m);
+        else markerRefs.current.delete(id);
+      };
+      refFns.current.set(id, fn);
+    }
+    return fn;
+  }
+  // Samme position-array, så længe stedet ikke flytter sig: et nyt array får klyngerne til at tage
+  // pinnen ud og sætte den ind igen (setLatLng), og så tegnes alle pins forfra.
+  const positions = useRef(new Map<string, [number, number]>());
+  function positionOf(p: PlaceSummary): [number, number] {
+    const cur = positions.current.get(p.id);
+    if (cur && cur[0] === p.lat && cur[1] === p.lng) return cur;
+    const next: [number, number] = [p.lat, p.lng];
+    positions.current.set(p.id, next);
+    return next;
+  }
+  function hoverHandlers(id: string) {
+    let h = handlerFns.current.get(id);
+    if (!h) {
+      h = { mouseover: () => hoverRef.current?.(id), mouseout: () => hoverRef.current?.(null) };
+      handlerFns.current.set(id, h);
+    }
+    return h;
+  }
   const theme = useResolvedTheme();
   const satellite = prefs.base === 'satellite';
 
@@ -366,7 +402,7 @@ export default function WorldMap({
   }, [trail]);
 
   function iconFor(p: PlaceSummary) {
-    const active = p.id === focus?.id || p.id === highlightId;
+    const active = p.id === focus?.id;
     if (p.status === 'wishlist') return active ? ICONS.active : ICONS.wish;
     if (prefs.photoPins && p.cover_url) return photoIcon(p.cover_url, active);
     return active ? ICONS.active : ICONS.place;
@@ -457,18 +493,10 @@ export default function WorldMap({
       {sorted.map((p) => (
         <Marker
           key={p.id}
-          ref={(m) => {
-            if (m) markerRefs.current.set(p.id, m);
-            else markerRefs.current.delete(p.id);
-          }}
-          position={[p.lat, p.lng]}
+          ref={markerRef(p.id)}
+          position={positionOf(p)}
           icon={iconFor(p)}
-          zIndexOffset={p.id === highlightId ? 1000 : 0}
-          eventHandlers={
-            onMarkerHover
-              ? { mouseover: () => onMarkerHover(p.id), mouseout: () => onMarkerHover(null) }
-              : undefined
-          }
+          eventHandlers={onMarkerHover ? hoverHandlers(p.id) : undefined}
           title={p.status === 'wishlist' ? t("Ønske: {0}", { 0: p.name }) : p.name}
         >
           {!compact && (
