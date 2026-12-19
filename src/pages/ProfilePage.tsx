@@ -451,6 +451,7 @@ function ThumbnailTool() {
 
 // ─── Dine data: overblik og eksport ──────────────────────────────────────
 function DataSection({ userId }: { userId: string }) {
+  const lastBackupAt = useAccount().settings.lastBackupAt;
   const [counts, setCounts] = useState<DataCounts | null>(null);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
@@ -483,6 +484,11 @@ function DataSection({ userId }: { userId: string }) {
   return (
     <>
       <p>{t("Alt, du har lagt i Rejselogbog, er dit. Du kan når som helst hente det hele med hjem – i åbne formater, der virker uden appen.")}</p>
+      <p className="muted small backup-status">
+        {lastBackupAt
+          ? t('💾 Sidste backup: {0}', { 0: new Date(lastBackupAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) })
+          : t('💾 Du har ikke taget en backup endnu. Supabases gratis plan gemmer ingen kopi, du selv kan hente – så det er en god idé.')}
+      </p>
       {counts && (
         <ul className="data-counts">
           <li>

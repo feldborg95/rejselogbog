@@ -96,6 +96,17 @@ npm run dev
 - **Kodeopdeling:** hver side hentes først, når den åbnes, og biblioteker (React, Supabase, Leaflet) ligger i egne filer, som browseren kan genbruge fra sin cache.
 - **Skrifttypen** (Inter) ligger i appen selv, så der ikke hentes noget fra Google.
 
+## Stabilitet og sikkerhed
+
+- **Databasen holdes vågen:** Supabase sætter gratis projekter på pause efter en uge uden aktivitet. Opgaven [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) kalder hver 3. dag en harmløs funktion (`public.ping`, læser ingen data) og tjekker, at hjemmesiden svarer. Fejler den, sender GitHub dig en mail. Den kræver, at du under *Settings → Secrets and variables → Actions* opretter:
+  - **Secrets:** `SUPABASE_URL` og `SUPABASE_ANON_KEY` (samme værdier som `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` i Vercel)
+  - **Variables:** `SITE_URL`, fx `https://rejselogbog.vercel.app` (valgfri)
+  
+  Kør den første gang med det samme under *Actions → Hold databasen vågen → Run workflow*.
+- **Databasen vågner:** svarer databasen ikke (fx lige efter en pause), prøver appen selv igen i op til ca. 20 sekunder og viser "Databasen vågner op – et øjeblik…". Svarer den slet ikke, vises en dansk forklaring med en "Prøv igen"-knap.
+- **Påmindelse om backup:** Supabases gratis plan har ingen backup, du selv kan hente. Appen minder dig om at hente dine data, når det er mere end 30 dage siden sidst.
+- **Sikkerheds-headers** ([`vercel.json`](vercel.json)): en Content Security Policy tillader kun scripts fra siden selv (ingen inline-scripts eller fremmede domæner) og kun forbindelser til Supabase, OpenStreetMap og Esri. Siden kan ikke lægges ind i en anden side (`frame-ancestors 'none'`), åbnes altid over HTTPS (HSTS), og delte links sendes aldrig videre i `Referer`. `'unsafe-eval'` er nødvendig, fordi HEIC-konverteren til iPhone-billeder bygger funktioner med `new Function`. De samme headers bruges af testserveren, så browsertestene fanger det, hvis reglen kommer til at blokere noget.
+
 ## Opdatering af databasen
 
 Når appen får nye funktioner, kan det kræve ændringer i databasen. Kør så hele [`supabase/schema.sql`](supabase/schema.sql)

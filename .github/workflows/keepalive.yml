@@ -1,0 +1,63 @@
+# Holder databasen vågen og holder øje med, at hjemmesiden svarer.
+#
+# Supabase sætter gratis projekter på pause efter en uge uden aktivitet. Denne opgave kalder
+# en harmløs funktion (public.ping, læser ingen data) hver 3. dag, så det ikke sker.
+# Svarer databasen eller hjemmesiden ikke, fejler opgaven – og GitHub sender dig en mail.
+#
+# Kræver under Settings → Secrets and variables → Actions:
+#   Secrets:   SUPABASE_URL og SUPABASE_ANON_KEY (de samme værdier som VITE_… i Vercel)
+#   Variables: SITE_URL (fx https://rejselogbog.vercel.app) – valgfri
+name: Hold databasen vågen
+
+on:
+  schedule:
+    - cron: '23 7 */3 * *' # kl. 07:23 UTC hver 3. dag
+  workflow_dispatch: # kan også køres med det samme under Actions
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Tjek database og hjemmeside
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Kald databasen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Mangler SUPABASE_URL og/eller SUPABASE_ANON_KEY under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          # Databasen kan være ved at vågne – prøv i op til ca. 3 minutter
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl -sS -m 30 -o body.txt -w '%{http_code}' -X POST "${SUPABASE_URL%/}/rest/v1/rpc/ping" \
+              -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' -d '{}' || echo 000)
+            if [ "$status" = "200" ]; then
+              echo "✅ Databasen svarer: $(cat body.txt)"
+              exit 0
+            fi
+            echo "Forsøg $attempt: svar $status – $(head -c 300 body.txt 2>/dev/null)"
+            sleep 30
+          done
+          echo "::error::Databasen svarer ikke. Er projektet sat på pause, så gendan det i Supabase (Dashboard → projektet → Restore). Svarer den 404, er supabase/schema.sql ikke kørt efter opdateringen."
+          exit 1
+
+      - name: Tjek hjemmesiden
+        if: ${{ vars.SITE_URL != '' }}
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          for attempt in 1 2 3; do
+            if curl -fsS -m 30 "$SITE_URL" -o page.html && grep -q 'id="root"' page.html; then
+              echo "✅ Hjemmesiden svarer"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Hjemmesiden ($SITE_URL) svarer ikke som forventet."
+          exit 1

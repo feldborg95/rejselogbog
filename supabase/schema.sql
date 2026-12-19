@@ -316,6 +316,21 @@ revoke all on function public.is_shared_photo(text) from public;
 grant execute on function public.is_shared_photo(text) to anon, authenticated;
 
 -- ─────────────────────────────────────────────────────────────
+-- Livstegn (tilføjet i version 9): en harmløs forespørgsel, som en automatisk opgave
+-- på GitHub kalder hver 3. dag, så Supabase ikke sætter projektet på pause.
+-- Den læser ingen data.
+-- ─────────────────────────────────────────────────────────────
+create or replace function public.ping()
+returns text
+language sql
+stable
+set search_path = public
+as $$ select 'pong ' || now()::text $$;
+
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
+
+-- ─────────────────────────────────────────────────────────────
 -- Adgang for indloggede brugere. Nyere Supabase-projekter giver ikke selv
 -- adgang til nye tabeller, så det gøres eksplicit her. Hvilke rækker man må
 -- se, styres stadig af reglerne (RLS) ovenfor. Ikke-indloggede får ingen adgang.

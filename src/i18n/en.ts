@@ -1,6 +1,13 @@
 // Engelske oversættelser. Nøglen er den danske tekst, præcis som i koden (t("…")).
 // Tilføj en linje her, når du skriver en ny tekst – tests/unit/i18n.test.ts fanger det, hvis du glemmer det.
 export const en: Record<string, string> = {
+  "Det er {0} dage siden din sidste backup": "It's been {0} days since your last backup",
+  "Du har ikke taget en backup endnu": "You haven't made a backup yet",
+  "Hent en kopi af dine steder, billeder og dagbog, så de også er sikre uden for appen.": "Download a copy of your places, photos and journal so they're safe outside the app too.",
+  "Mind mig om det senere": "Remind me later",
+  "Tag backup nu": "Back up now",
+  "💾 Du har ikke taget en backup endnu. Supabases gratis plan gemmer ingen kopi, du selv kan hente – så det er en god idé.": "💾 You haven't made a backup yet. Supabase's free plan keeps no copy you can download yourself – so it's a good idea.",
+  "💾 Sidste backup: {0}": "💾 Last backup: {0}",
   "Databasen vågner op – et øjeblik…": "The database is waking up – one moment…",
   "Prøv igen": "Try again",
   "Databasen svarer ikke lige nu – den er måske ved at vågne. Prøv igen om et øjeblik.": "The database isn't responding right now – it may be waking up. Try again in a moment.",

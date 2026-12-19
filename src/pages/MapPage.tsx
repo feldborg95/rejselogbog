@@ -22,6 +22,7 @@ import { locale, t } from '../i18n';
 import { BadgeCelebration, useBadges } from '../components/Badges';
 import WhereNext from '../components/WhereNext';
 import Countdown from '../components/Countdown';
+import BackupReminder from '../components/BackupReminder';
 import { finishedPlans, nextCountdown, todayIso } from '../lib/planned';
 import { toast } from '../lib/toast';
 
@@ -278,6 +279,7 @@ export default function MapPage() {
 
       <aside className="sidebar">
         {countdown && <Countdown data={countdown} />}
+        {places && <BackupReminder placeCount={places.length} />}
         <div className="card">
           <h2>{t("Tilføj et sted")}</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />

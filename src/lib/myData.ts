@@ -1,6 +1,7 @@
 // "Dine data": eksport af alt til en ZIP-fil og permanent sletning af kontoen.
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { supabase } from './supabase';
+import { saveSettings } from './account';
 import type { JournalEntry, Photo, Place, Profile, Trip } from './types';
 import { PREFS_KEY, URL_STORE } from './storageKeys';
 import { lang, locale, t } from '../i18n';
@@ -253,6 +254,8 @@ export async function exportMyData(
 
   zip.end();
   await finished;
+  // Husk hvornår der sidst er taget backup – så appen kan minde dig om det (fejler det, er det ikke vigtigt)
+  if (auth.user) await saveSettings(auth.user.id, { lastBackupAt: exportedAt.toISOString() }).catch(() => undefined);
   return {
     blob: new Blob(chunks as BlobPart[], { type: 'application/zip' }),
     filename: `rejselogbog-${withPhotos ? 'alt' : 'data'}-${date}.zip`,
