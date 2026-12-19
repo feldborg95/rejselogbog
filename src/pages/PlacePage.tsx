@@ -175,7 +175,7 @@ export default function PlacePage() {
 
       <header className="place-header">
         <div>
-          <h1>
+          <h1 style={{ viewTransitionName: 'place-title' }}>
             <span className="place-header__flag">{flagEmoji(place.country_code)}</span> {place.name}
           </h1>
           <p className="muted">

@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 
 // Hver side hentes først, når den åbnes – så den første visning loader hurtigt.
@@ -103,14 +103,18 @@ function SetupNotice() {
   );
 }
 
+/** En "data router", så sideskift kan glide med View Transitions (Link viewTransition). Ruterne ligger stadig i Routing. */
+function Router() {
+  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <Routing /> }]));
+  return <RouterProvider router={router} />;
+}
+
 export default function App() {
   useApplyTheme();
   if (!isConfigured) return <SetupNotice />;
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routing />
-      </BrowserRouter>
+      <Router />
     </AuthProvider>
   );
 }

@@ -1,5 +1,5 @@
 /// <reference types="leaflet.markercluster" />
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { Camera, Map as MapIcon, Palette, Satellite } from 'lucide-react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -66,8 +66,21 @@ function clusterIcon(cluster: L.MarkerCluster) {
   const n = markers.length;
   const options = markers.map((m) => (m.options.icon?.options ?? {}) as PhotoIconOptions);
   const allWishes = options.every((o) => String(o.className ?? '').includes('pin--wish'));
-  const cover = options.find((o) => o.cover)?.cover;
+  const covers = [...new Set(options.map((o) => o.cover).filter((c): c is string => !!c))];
+  const cover = covers[0];
   const label = `<span class="sr-only">${t('{0} steder – klik for at zoome ind', { 0: n })}</span>`;
+  if (covers.length > 1) {
+    // Mosaik af op til fire forsidebilleder fra stederne i klyngen
+    const tiles = covers
+      .slice(0, 4)
+      .map((c) => `<img src="${escapeAttr(c)}" alt="" crossorigin="anonymous" draggable="false">`)
+      .join('');
+    return L.divIcon({
+      className: `cluster cluster--photo cluster--mosaic mosaic--${Math.min(covers.length, 4)}`,
+      html: `<span class="cluster__tiles" aria-hidden="true">${tiles}</span><span class="cluster__count" aria-hidden="true">${n}</span>${label}`,
+      iconSize: [62, 62],
+    });
+  }
   if (cover) {
     return L.divIcon({
       className: 'cluster cluster--photo',
@@ -123,6 +136,12 @@ interface Props {
   /** Skift værdien for at zoome ud til alle steder igen */
   fitKey?: number;
   onZoomChange?: (zoom: number) => void;
+  /** Sted, der skal fremhæves på kortet (fx når musen er over det i listen) */
+  highlightId?: string | null;
+  /** Musen over en pin (id) eller væk igen (null) */
+  onMarkerHover?: (id: string | null) => void;
+  /** Flyv hen til et sted og åbn dets boble. Skift n for at gøre det igen. */
+  reveal?: { id: string; n: number } | null;
 }
 
 /** Verden fylder altid kortets højde – også når vinduet ændrer størrelse */
@@ -140,6 +159,59 @@ function FillHeight() {
       map.off('resize', update);
     };
   }, [map]);
+  return null;
+}
+
+type MarkerRefs = RefObject<Map<string, L.Marker>>;
+type ClusterRef = RefObject<L.MarkerClusterGroup | null>;
+
+/** Fremhæv stedets pin – eller klyngen, den ligger i, når den er samlet med andre */
+function Highlight({ id, markers, cluster }: { id?: string | null; markers: MarkerRefs; cluster: ClusterRef }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!id) return;
+    let el: HTMLElement | undefined;
+    const apply = () => {
+      el?.classList.remove('is-highlighted');
+      const marker = markers.current.get(id);
+      if (!marker) return;
+      const parent = (cluster.current?.getVisibleParent(marker) ?? marker) as L.Marker | null;
+      el = parent?.getElement();
+      el?.classList.add('is-highlighted');
+    };
+    apply();
+    map.on('zoomend', apply);
+    return () => {
+      map.off('zoomend', apply);
+      el?.classList.remove('is-highlighted');
+    };
+  }, [id, map, markers, cluster]);
+  return null;
+}
+
+/** Flyv hen til stedet, fold klyngen ud og åbn boblen */
+function Reveal({ reveal, markers, cluster }: { reveal?: Props['reveal']; markers: MarkerRefs; cluster: ClusterRef }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!reveal) return;
+    const marker = markers.current.get(reveal.id);
+    if (!marker) return;
+    const open = () => {
+      if (cluster.current?.hasLayer(marker)) cluster.current.zoomToShowLayer(marker, () => marker.openPopup());
+      else marker.openPopup();
+    };
+    const zoom = Math.max(map.getZoom(), 6);
+    if (reducedMotion()) {
+      map.setView(marker.getLatLng(), zoom, { animate: false });
+      open();
+      return;
+    }
+    map.once('moveend', open);
+    map.flyTo(marker.getLatLng(), zoom, { duration: 0.8 });
+    return () => {
+      map.off('moveend', open);
+    };
+  }, [reveal, map, markers, cluster]);
   return null;
 }
 
@@ -183,7 +255,7 @@ function FitToPlaces({ places, compact, fitKey = 0 }: { places: PlaceSummary[]; 
   return null;
 }
 
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function FlyTo({ focus }: { focus: Props['focus'] }) {
   const map = useMap();
@@ -237,8 +309,13 @@ export default function WorldMap({
   hideControls,
   fitKey,
   onZoomChange,
+  highlightId,
+  onMarkerHover,
+  reveal,
 }: Props) {
   const prefs = usePrefs();
+  const markerRefs = useRef(new Map<string, L.Marker>());
+  const clusterRef = useRef<L.MarkerClusterGroup | null>(null);
   const theme = useResolvedTheme();
   const satellite = prefs.base === 'satellite';
 
@@ -289,7 +366,7 @@ export default function WorldMap({
   }, [trail]);
 
   function iconFor(p: PlaceSummary) {
-    const active = p.id === focus?.id;
+    const active = p.id === focus?.id || p.id === highlightId;
     if (p.status === 'wishlist') return active ? ICONS.active : ICONS.wish;
     if (prefs.photoPins && p.cover_url) return photoIcon(p.cover_url, active);
     return active ? ICONS.active : ICONS.place;
@@ -365,7 +442,10 @@ export default function WorldMap({
         </>
       )}
 
+      <Highlight id={highlightId} markers={markerRefs} cluster={clusterRef} />
+      <Reveal reveal={reveal} markers={markerRefs} cluster={clusterRef} />
       <MarkerClusterGroup
+        ref={clusterRef}
         // Pins tæt på hinanden samles, så kortet ikke drukner i pins
         maxClusterRadius={compact ? 0 : 44}
         disableClusteringAtZoom={compact ? 0 : 11}
@@ -377,13 +457,23 @@ export default function WorldMap({
       {sorted.map((p) => (
         <Marker
           key={p.id}
+          ref={(m) => {
+            if (m) markerRefs.current.set(p.id, m);
+            else markerRefs.current.delete(p.id);
+          }}
           position={[p.lat, p.lng]}
           icon={iconFor(p)}
+          zIndexOffset={p.id === highlightId ? 1000 : 0}
+          eventHandlers={
+            onMarkerHover
+              ? { mouseover: () => onMarkerHover(p.id), mouseout: () => onMarkerHover(null) }
+              : undefined
+          }
           title={p.status === 'wishlist' ? t("Ønske: {0}", { 0: p.name }) : p.name}
         >
           {!compact && (
             <Popup>
-              <Link to={`/sted/${p.id}`} className="popup">
+              <Link to={`/sted/${p.id}`} className="popup" viewTransition>
                 {p.cover_url && <img crossOrigin="anonymous" src={p.cover_url} alt="" className="popup__img" />}
                 <strong>
                   {flagEmoji(p.country_code)} {p.name}

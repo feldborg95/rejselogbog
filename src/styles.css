@@ -5016,3 +5016,360 @@ h1 {
 .backup-status {
   margin-top: -0.25rem;
 }
+
+/* ═══ Kortsiden: søgelinje på kortet, rolige filtre og kort ↔ liste ═══ */
+.map-search {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 650;
+  width: min(380px, calc(100% - 1.5rem));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.map-search .search {
+  flex: 1;
+  min-width: 0;
+}
+.map-search .search input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: var(--shadow);
+  font-size: 0.92rem;
+}
+.map-search .search input:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow:
+    var(--shadow),
+    0 0 0 3px rgb(15 118 110 / 0.2);
+}
+.map-search .search__results,
+.map-search .search__hint {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.map-search .search__hint {
+  padding: 0.4rem 0.75rem;
+}
+.map-search__import {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.map-search__import:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+/* Klik-hintet og zoom-knapperne er under, ingen overlap med søgelinjen */
+@media (max-width: 760px) {
+  .map-legend {
+    top: 4rem;
+  }
+}
+
+/* Filtrene i én række, som kan rulles vandret */
+.chips--scroll {
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.chips--scroll::-webkit-scrollbar {
+  display: none;
+}
+.chips--scroll .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+}
+.chip__count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.chip--wish.chip--on {
+  border-color: var(--wish);
+  color: var(--wish);
+  background: rgb(124 58 237 / 0.1);
+}
+.chips__divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+  margin: 0 0.15rem;
+}
+@media (min-width: 900px) {
+  /* Filtrene bliver stående, mens listen ruller */
+  .sidebar .filters {
+    position: sticky;
+    /* -1rem: dæk også sidepanelets egen luft øverst, så listen ikke titter frem over filtrene */
+    top: -1rem;
+    z-index: 2;
+    margin: -0.6rem -1rem 0;
+    padding: 0.6rem 1rem;
+    background: var(--bg);
+  }
+}
+
+/* Kort og liste hænger sammen */
+.place-list > li {
+  position: relative;
+}
+.place-list > li .place-card {
+  padding-right: 3rem;
+}
+.place-list > li.is-highlighted .place-card {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.place-list__locate {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.place-list > li:hover .place-list__locate,
+.place-list > li.is-highlighted .place-list__locate,
+.place-list__locate:focus-visible {
+  opacity: 1;
+}
+.place-list__locate:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+@media (hover: none) {
+  /* Ingen mus: knappen er altid synlig */
+  .place-list__locate {
+    opacity: 1;
+  }
+}
+.leaflet-marker-icon.is-highlighted {
+  filter: drop-shadow(0 0 6px rgb(45 212 191 / 0.9));
+  z-index: 10000 !important;
+}
+.leaflet-marker-icon.cluster.is-highlighted {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .place-list__locate {
+    transition: none;
+  }
+}
+
+/* ═══ Glidende sideskift (View Transitions) ═══ */
+.topbar {
+  /* Topbaren står stille, mens siden skifter */
+  view-transition-name: topbar;
+}
+::view-transition-old(root) {
+  animation: vt-out 0.16s ease-in both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-group(place-title) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(place-title),
+::view-transition-new(place-title) {
+  /* Navnet skalerer pænt i stedet for at strække sig */
+  height: 100%;
+  width: auto;
+  object-fit: none;
+  object-position: left center;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ═══ Pins der popper ind og klynger med billedmosaik ═══ */
+.leaflet-marker-icon.pin > svg,
+.leaflet-marker-icon.photo-pin .photo-pin__frame {
+  transform-origin: 50% 100%;
+  animation: pin-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes pin-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(6px);
+  }
+}
+.leaflet-marker-icon.cluster--mosaic {
+  border-radius: 999px;
+  border: 3px solid #fff;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+  overflow: visible;
+}
+.cluster__tiles {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  grid-template-columns: 1fr 1fr;
+}
+.mosaic--3 .cluster__tiles,
+.mosaic--4 .cluster__tiles {
+  grid-template-rows: 1fr 1fr;
+}
+.mosaic--3 .cluster__tiles img:first-child {
+  grid-row: span 2;
+}
+.leaflet-container .leaflet-marker-pane .cluster__tiles img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  border-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-marker-icon.pin > svg,
+  .leaflet-marker-icon.photo-pin .photo-pin__frame {
+    animation: none;
+  }
+}
+
+/* ═══ Mobil: listen som et panel, man trækker op over kortet ═══ */
+.sheet__handle {
+  display: none;
+}
+@media (max-width: 899px) {
+  .map-page {
+    --sheet-peek: 150px;
+    position: relative;
+    height: calc(100dvh - var(--topbar));
+    overflow: hidden;
+  }
+  .map-page__map {
+    /* Kortet slutter, hvor det sammenfoldede panel begynder – så knapperne aldrig gemmer sig bag det */
+    height: calc(100% - var(--sheet-peek) + 20px);
+    min-height: 0;
+  }
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    padding-top: 0;
+    background: var(--bg);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 0.18);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sheet--peek {
+    height: var(--sheet-peek);
+    overflow: hidden;
+  }
+  .sheet--half {
+    height: 55%;
+  }
+  .sheet--full {
+    height: calc(100% - 56px);
+  }
+  .sheet--dragging {
+    transition: none;
+  }
+  .sheet__handle {
+    display: grid;
+    place-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex: none;
+    width: calc(100% + 2rem);
+    height: 28px;
+    margin: 0 -1rem -0.5rem;
+    padding: 0;
+    border: none;
+    background: var(--bg);
+    cursor: grab;
+    touch-action: none;
+  }
+  .sheet__handle:active {
+    cursor: grabbing;
+  }
+  .sheet__handle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -4px;
+    border-radius: 20px 20px 0 0;
+  }
+  .sheet__grip {
+    width: 40px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+}
+@media (max-width: 760px) {
+  .map-page {
+    height: calc(100dvh - var(--topbar) - var(--bottomnav) - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
+}

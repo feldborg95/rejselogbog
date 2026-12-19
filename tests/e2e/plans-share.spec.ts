@@ -54,7 +54,7 @@ test('planlagt rejse: nedtælling, tjekliste og automatisk "velkommen hjem"', as
   await page.goto('/');
   await expect(page.locator('.toast', { hasText: 'Velkommen hjem! Rom er flyttet' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: /Besøgt \(1\)/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Besøgt 1', exact: true })).toBeVisible();
 
   await deleteAccount(page);
 });
