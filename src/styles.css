@@ -5102,6 +5102,17 @@ h1 {
 .chips--scroll::-webkit-scrollbar {
   display: none;
 }
+/* Med mus kan man ikke rulle vandret, så chips brydes over på flere linjer i stedet */
+@media (hover: hover) and (pointer: fine) {
+  .chips--scroll {
+    flex-wrap: wrap;
+    overflow: visible;
+    mask-image: none;
+  }
+  .chips__divider {
+    display: none;
+  }
+}
 .chips--scroll .chip {
   display: inline-flex;
   align-items: center;
