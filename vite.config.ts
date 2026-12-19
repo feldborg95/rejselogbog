@@ -84,7 +84,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org' || url.hostname === 'server.arcgisonline.com',
+            urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org' || url.hostname.endsWith('.basemaps.cartocdn.com') || url.hostname === 'server.arcgisonline.com',
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'kortfliser',

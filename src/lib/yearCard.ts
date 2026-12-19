@@ -6,7 +6,7 @@ import { t } from '../i18n';
 
 const W = 1080;
 const H = 1350;
-const FONT = '"Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONT = '"Twemoji Country Flags", "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 async function loadImage(url: string): Promise<ImageBitmap | null> {
   try {
