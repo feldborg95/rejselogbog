@@ -3,6 +3,8 @@ export interface UserSettings {
   avatar: string;
   /** Eget profilbillede: sti i det private billedlager (<user_id>/profil/…). Kun du kan se det. */
   avatarPhoto?: string | null;
+  /** Forsidebillede på profilen: sti til et af dine egne rejsebilleder */
+  coverPhoto?: string | null;
   /** Tæl hjemlandet med i "lande besøgt" og % af verden */
   countHomeCountry: boolean;
   /** Slå stednavne op hos OpenStreetMap ved klik på kortet og ved import */
@@ -78,7 +80,7 @@ export type PlaceInput = Pick<
 
 /** Sted med (op til et antal) billeder – til tidslinjen */
 export interface PlaceWithPhotos extends Place {
-  photos: { id: string; url: string; caption: string | null }[];
+  photos: { id: string; url: string; caption: string | null; path: string }[];
   photo_count: number;
 }
 

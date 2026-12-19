@@ -7,7 +7,7 @@ import { addPlaceViaMap, deleteAccount, fakeExternal, signUp, uniqueEmail } from
 test('eksportér, slet og gendan fra backup', async ({ page }) => {
   /** Gå til profilen, vent til den er indlæst, og vælg backup-filen */
   const restoreFrom = async (file: string) => {
-    await page.goto('/profil');
+    await page.goto('/profil/indstillinger');
     await expect(page.getByRole('heading', { name: 'Dine data' })).toBeVisible();
     await expect(page.locator('.data-counts')).toBeVisible();
     await page.getByLabel('Vælg backup-fil').setInputFiles(file);
@@ -26,7 +26,7 @@ test('eksportér, slet og gendan fra backup', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   // Eksportér alt
-  await page.goto('/profil');
+  await page.goto('/profil/indstillinger');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download alt/ }).click()]);
   // Bemærk: Playwright kan ikke give browseren filer fra stier med fx "é", så vi bruger en neutral mappe
   const zip = join(tmpdir(), `rejselogbog-backup-${Date.now()}.zip`);
@@ -39,7 +39,7 @@ test('eksportér, slet og gendan fra backup', async ({ page }) => {
   await expect(page.getByText('Din logbog er tom – endnu!')).toBeVisible();
 
   // Gendan
-  await page.goto('/profil');
+  await page.goto('/profil/indstillinger');
   await restoreFrom(zip);
   const dialog = page.getByRole('dialog', { name: 'Gendan fra backup' });
   await expect(dialog).toContainText('1 sted gendannes med 1 billede');

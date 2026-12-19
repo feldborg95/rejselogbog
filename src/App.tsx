@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 const MapPage = lazy(() => import('./pages/MapPage'));
 const PlacePage = lazy(() => import('./pages/PlacePage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const NewPasswordPage = lazy(() => import('./pages/NewPasswordPage'));
 const TripsPage = lazy(() => import('./pages/TripsPage'));
@@ -74,6 +75,7 @@ function Routing() {
         <Route path="importer" element={<ImportPage />} />
         <Route path="privatliv" element={<PrivacyPage />} />
         <Route path="profil" element={<ProfilePage />} />
+        <Route path="profil/indstillinger" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

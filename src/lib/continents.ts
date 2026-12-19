@@ -36,3 +36,33 @@ export const CONTINENT_EMOJI: Record<string, string> = {
 
 /** Antal selvstændige lande i verden (FN's 193 medlemmer + Vatikanstaten og Palæstina) */
 export const WORLD_COUNTRIES = 195;
+
+/** De 195 selvstændige lande (FN's medlemmer + Vatikanstaten og Palæstina) */
+const SOVEREIGN = new Set(
+  (
+    'AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD ' +
+    'CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HU IS IN ID IR IQ ' +
+    'IE IL IT JM JP JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM ' +
+    'NA NR NP NL NZ NI NE NG MK NO OM PK PW PA PG PY PE PH PL PT QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ' +
+    'ZA SS ES LK SD SR SE CH SY TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VE VN YE ZM ZW VA PS'
+  ).split(' '),
+);
+
+export interface ContinentProgress {
+  continent: string;
+  /** Selvstændige lande, du har besøgt i verdensdelen */
+  visited: number;
+  /** Selvstændige lande i verdensdelen i alt */
+  total: number;
+}
+
+/** Hvor mange af hver verdensdels lande, du har set (Antarktis har ingen lande og er udeladt) */
+export function continentProgress(codes: Iterable<string>): ContinentProgress[] {
+  const visited = new Set([...codes].map((c) => c.toUpperCase()).filter((c) => SOVEREIGN.has(c)));
+  return Object.entries(BY_CONTINENT)
+    .map(([continent, list]) => {
+      const sovereign = list.split(' ').filter((c) => SOVEREIGN.has(c));
+      return { continent, visited: sovereign.filter((c) => visited.has(c)).length, total: sovereign.length };
+    })
+    .filter((p) => p.total > 0);
+}

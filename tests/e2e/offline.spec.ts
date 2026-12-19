@@ -46,7 +46,7 @@ test('appen kan installeres og vises uden net', async ({ page, context }) => {
   await expect(page.locator('.offline-banner')).toHaveCount(0);
 
   // Log ud: private caches og gemte billedlinks fjernes fra enheden
-  await page.goto('/profil');
+  await page.goto('/profil/indstillinger');
   await page.getByRole('button', { name: 'Log ud', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Log ind' })).toBeVisible();
   await expect

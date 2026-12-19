@@ -21,7 +21,7 @@ export default function BackupReminder({ placeCount }: { placeCount: number }) {
         </strong>
         <span className="small block">{t('Hent en kopi af dine steder, billeder og dagbog, så de også er sikre uden for appen.')}</span>
         <span className="backup-reminder__actions">
-          <Link to="/profil#data" className="btn btn--primary btn--small">
+          <Link to="/profil/indstillinger#data" className="btn btn--primary btn--small">
             {t('Tag backup nu')}
           </Link>
           <button

@@ -14,7 +14,7 @@ test('påmindelse om backup', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.locator('.place-card')).toHaveCount(3);
   await expect(page.locator('.backup-reminder')).toHaveCount(0);
-  await page.goto('/profil');
+  await page.goto('/profil/indstillinger');
   await expect(page.locator('.backup-status')).toContainText('ikke taget en backup');
 
   // 40 dage senere …
