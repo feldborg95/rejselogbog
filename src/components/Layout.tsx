@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { PageSkeleton } from './Skeleton';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { loadAccount, useAccount } from '../lib/account';
+import Avatar from './Avatar';
+import { loadAccount } from '../lib/account';
 import { useUser } from '../lib/auth';
 import ErrorBoundary from './ErrorBoundary';
 import { setPrefs, useResolvedTheme } from '../lib/prefs';
@@ -65,7 +66,6 @@ export default function Layout() {
   }, [pathname, hash]);
   const theme = useResolvedTheme();
   const user = useUser();
-  const { settings } = useAccount();
   const online = useOnline();
 
   const outbox = useOutbox();
@@ -106,7 +106,7 @@ export default function Layout() {
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} viewTransition>
               <span className={`topnav__icon${n.icon ? '' : ' topnav__icon--avatar'}`} aria-hidden="true">
-                {n.icon ? <n.icon size={20} strokeWidth={2} /> : settings.avatar}
+                {n.icon ? <n.icon size={20} strokeWidth={2} /> : <Avatar />}
               </span>
               <span>{n.label}</span>
             </NavLink>

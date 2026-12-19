@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { prepareImage, thumbnailFromBlob } from './image';
+import { prepareAvatar, prepareImage, thumbnailFromBlob } from './image';
 import { readPhotoMeta, type PhotoMeta } from './exif';
 import { getSettings } from './account';
 import { URL_STORE } from './storageKeys';
@@ -874,4 +874,25 @@ export async function discardOutbox(): Promise<void> {
   blobUrls.forEach((url) => URL.revokeObjectURL(url));
   blobUrls.clear();
   await clearOutbox();
+}
+
+// ─── Eget profilbillede ──────────────────────────────────────────────────
+/** Læg et nyt profilbillede i brugerens private mappe og returnér stien */
+export async function uploadAvatar(userId: string, file: File): Promise<string> {
+  const blob = await prepareAvatar(file);
+  const path = `${userId}/profil/avatar-${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+/** Slet et tidligere profilbillede (fejl ignoreres – filen ryddes også op, hvis kontoen slettes) */
+export async function removeAvatarFile(path: string | null | undefined): Promise<void> {
+  if (!path) return;
+  await supabase.storage.from(BUCKET).remove([path]).catch(() => undefined);
+}
+
+/** Signeret link til profilbilledet (caches som de andre billeder) */
+export async function avatarUrl(path: string): Promise<string | null> {
+  return (await signedUrls([path])).get(path) ?? null;
 }

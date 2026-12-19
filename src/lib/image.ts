@@ -74,3 +74,34 @@ export async function thumbnailFromBlob(blob: Blob): Promise<Blob> {
     bitmap.close();
   }
 }
+
+/** Kvadratisk profilbillede (512 px, beskåret om midten), uden metadata */
+export async function prepareAvatar(file: File): Promise<Blob> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await decode(file);
+  } catch {
+    if (!isHeic(file)) throw new Error(t("Filen kunne ikke læses som et billede"));
+    const { default: heic2any } = await import('heic2any');
+    const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+    bitmap = await decode(Array.isArray(converted) ? converted[0] : converted);
+  }
+  try {
+    const side = Math.min(bitmap.width, bitmap.height);
+    const out = Math.min(512, side);
+    const canvas = document.createElement('canvas');
+    canvas.width = out;
+    canvas.height = out;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error(t("Din browser kan ikke behandle billeder"));
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, out, out);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, out, out);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (!blob) throw new Error(t("Billedet kunne ikke komprimeres"));
+    return blob;
+  } finally {
+    bitmap.close();
+  }
+}
