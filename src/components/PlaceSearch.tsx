@@ -4,9 +4,10 @@ import { t } from '../i18n';
 
 interface Props {
   onSelect: (result: GeoResult) => void;
+  placeholder?: string;
 }
 
-export default function PlaceSearch({ onSelect }: Props) {
+export default function PlaceSearch({ onSelect, placeholder }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeoResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -48,7 +49,7 @@ export default function PlaceSearch({ onSelect }: Props) {
     <div className="search">
       <input
         type="search"
-        placeholder={t("Søg efter by, sted eller land…")}
+        placeholder={placeholder ?? t("Søg efter by, sted eller land…")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         aria-label={t("Søg efter sted")}

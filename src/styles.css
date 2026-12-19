@@ -5016,3 +5016,184 @@ h1 {
 .backup-status {
   margin-top: -0.25rem;
 }
+
+/* ═══ Kortsiden: søgelinje på kortet, rolige filtre og kort ↔ liste ═══ */
+.map-search {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 650;
+  width: min(380px, calc(100% - 1.5rem));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.map-search .search {
+  flex: 1;
+  min-width: 0;
+}
+.map-search .search input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: var(--shadow);
+  font-size: 0.92rem;
+}
+.map-search .search input:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow:
+    var(--shadow),
+    0 0 0 3px rgb(15 118 110 / 0.2);
+}
+.map-search .search__results,
+.map-search .search__hint {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.map-search .search__hint {
+  padding: 0.4rem 0.75rem;
+}
+.map-search__import {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.map-search__import:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+/* Klik-hintet og zoom-knapperne er under, ingen overlap med søgelinjen */
+@media (max-width: 760px) {
+  .map-legend {
+    top: 4rem;
+  }
+}
+
+/* Filtrene i én række, som kan rulles vandret */
+.chips--scroll {
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.chips--scroll::-webkit-scrollbar {
+  display: none;
+}
+.chips--scroll .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+}
+.chip__count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.chip--wish.chip--on {
+  border-color: var(--wish);
+  color: var(--wish);
+  background: rgb(124 58 237 / 0.1);
+}
+.chips__divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+  margin: 0 0.15rem;
+}
+@media (min-width: 900px) {
+  /* Filtrene bliver stående, mens listen ruller */
+  .sidebar .filters {
+    position: sticky;
+    /* -1rem: dæk også sidepanelets egen luft øverst, så listen ikke titter frem over filtrene */
+    top: -1rem;
+    z-index: 2;
+    margin: -0.6rem -1rem 0;
+    padding: 0.6rem 1rem;
+    background: var(--bg);
+  }
+}
+
+/* Kort og liste hænger sammen */
+.place-list > li {
+  position: relative;
+}
+.place-list > li .place-card {
+  padding-right: 3rem;
+}
+.place-list > li.is-highlighted .place-card {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.place-list__locate {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.place-list > li:hover .place-list__locate,
+.place-list > li.is-highlighted .place-list__locate,
+.place-list__locate:focus-visible {
+  opacity: 1;
+}
+.place-list__locate:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+@media (hover: none) {
+  /* Ingen mus: knappen er altid synlig */
+  .place-list__locate {
+    opacity: 1;
+  }
+}
+.leaflet-marker-icon.is-highlighted {
+  filter: drop-shadow(0 0 6px rgb(45 212 191 / 0.9));
+  z-index: 10000 !important;
+}
+.leaflet-marker-icon.cluster.is-highlighted {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .place-list__locate {
+    transition: none;
+  }
+}

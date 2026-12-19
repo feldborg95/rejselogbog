@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LoadError from '../components/LoadError';
-import { Images, MapPin, Play, Star } from 'lucide-react';
+import { Images, LocateFixed, MapPin, Play, Star } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import WorldMap, { type MapFocus } from '../components/WorldMap';
+import WorldMap, { reducedMotion, type MapFocus } from '../components/WorldMap';
 import CountryPanel from '../components/CountryPanel';
 import { COUNTRY_SELECT_MAX_ZOOM } from '../components/CountryLayer';
 import TravelPlayer, { usePlayback } from '../components/TravelPlayer';
@@ -57,6 +57,11 @@ export default function MapPage() {
   const [fitKey, setFitKey] = useState(0);
   const [zoom, setZoom] = useState(2);
   const [locating, setLocating] = useState(false);
+  // Kort og liste hænger sammen: musen over et sted fremhæver det begge steder
+  const [hover, setHover] = useState<{ id: string; from: 'map' | 'list' } | null>(null);
+  const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
+  const mapRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   // Filtre
   const [query, setQuery] = useState('');
@@ -205,6 +210,24 @@ export default function MapPage() {
 
   const closeDraft = useCallback(() => setDraft(null), []);
 
+  const onMarkerHover = useCallback((id: string | null) => setHover(id ? { id, from: 'map' } : null), []);
+
+  // Musen over en pin: find stedet i listen (uden at hele siden hopper)
+  useEffect(() => {
+    if (hover?.from !== 'map') return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-place="${CSS.escape(hover.id)}"]`);
+    el?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [hover]);
+
+  function showOnMap(id: string) {
+    setCountry(null);
+    setReveal((r) => ({ id, n: (r?.n ?? 0) + 1 }));
+    // På mobilen ligger kortet over listen
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      mapRef.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
   async function save(values: PlaceInput) {
     const place = await createPlace(values);
     navigate(`/sted/${place.id}`, { state: { justCreated: true } });
@@ -218,7 +241,16 @@ export default function MapPage() {
 
   return (
     <div className="map-page">
-      <section className="map-page__map">
+      <section className="map-page__map" ref={mapRef}>
+        {!playing && !country && (
+          <div className="map-search" role="search" aria-label={t("Tilføj et sted")}>
+            <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} placeholder={t("Tilføj et sted – søg efter by eller land…")} />
+            <Link to="/importer" className="map-search__import" title={t("Importér billeder eller Google Maps-historik")}>
+              <Images size={18} aria-hidden="true" />
+              <span className="sr-only">{t("Importér billeder eller Google Maps-historik")}</span>
+            </Link>
+          </div>
+        )}
         <WorldMap
           places={playing ? playback.revealed : visible}
           countryPlaces={playing ? playback.revealed : all}
@@ -231,6 +263,9 @@ export default function MapPage() {
           focus={playing ? playFocus : focus}
           fitKey={fitKey}
           onZoomChange={setZoom}
+          highlightId={playing ? null : hover?.id}
+          onMarkerHover={playing ? undefined : onMarkerHover}
+          reveal={playing ? null : reveal}
           hideControls={playing}
           extraControls={
             stops.length >= 2 && (
@@ -283,19 +318,22 @@ export default function MapPage() {
       <aside className="sidebar">
         {countdown && <Countdown data={countdown} />}
         {places && <BackupReminder placeCount={places.length} />}
-        <div className="card">
-          <h2>{t("Tilføj et sted")}</h2>
-          <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />
-          <Link to="/importer" className="import-link">
-            <span className="import-link__icon">
-              <Images size={22} aria-hidden="true" />
-            </span>
-            <span>
-              <strong>{t("Importér billeder eller Google Maps-historik")}</strong>
-              <span className="muted small block">{t("Steder og datoer findes automatisk – også flere års rejser på én gang")}</span>
-            </span>
-          </Link>
-        </div>
+        {places !== null && (
+          <div className="stats">
+            <div>
+              <strong>{stats.countries}</strong>
+              <span>{stats.countries === 1 ? t("land") : t("lande")}</span>
+            </div>
+            <div>
+              <strong>{stats.places}</strong>
+              <span>{stats.places === 1 ? t("sted") : t("steder")}</span>
+            </div>
+            <div>
+              <strong>{stats.photos}</strong>
+              <span>{stats.photos === 1 ? t("billede") : t("billeder")}</span>
+            </div>
+          </div>
+        )}
 
         {memories.length > 0 && (
           <div className="memory">
@@ -321,23 +359,6 @@ export default function MapPage() {
           <WhereNext places={all} badges={badges} skipHome={settings.countHomeCountry ? null : (profile?.home_country_code ?? null)} compact />
         )}
 
-        {places !== null && (
-          <div className="stats">
-            <div>
-              <strong>{stats.countries}</strong>
-              <span>{stats.countries === 1 ? t("land") : t("lande")}</span>
-            </div>
-            <div>
-              <strong>{stats.places}</strong>
-              <span>{stats.places === 1 ? t("sted") : t("steder")}</span>
-            </div>
-            <div>
-              <strong>{stats.photos}</strong>
-              <span>{stats.photos === 1 ? t("billede") : t("billeder")}</span>
-            </div>
-          </div>
-        )}
-
         {error && <LoadError message={error} />}
 
         {places === null && !error && <CardListSkeleton count={4} />}
@@ -351,37 +372,43 @@ export default function MapPage() {
             <p className="muted small">
               {t("Søg efter en by ovenfor, eller klik direkte på kortet for at sætte din første pin. Du kan også tilføje steder, du drømmer om at besøge, til din ønskeliste.")}
             </p>
+            <Link to="/importer" className="import-link">
+              <span className="import-link__icon">
+                <Images size={22} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>{t("Importér billeder eller Google Maps-historik")}</strong>
+                <span className="muted small block">{t("Steder og datoer findes automatisk – også flere års rejser på én gang")}</span>
+              </span>
+            </Link>
           </div>
         )}
 
         {places && places.length > 0 && (
           <>
             <div className="filters">
-              <div className="segmented segmented--small">
-                <button className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}>
-                  {t("Alle (")}{all.length})
+              <div className="chips chips--scroll" role="toolbar" aria-label={t("Filtre")}>
+                <button className={`chip chip--small${view === 'all' ? ' chip--on' : ''}`} aria-pressed={view === 'all'} onClick={() => setView('all')}>
+                  {t("Alle")} <span className="chip__count">{all.length}</span>
                 </button>
-                <button className={view === 'visited' ? 'on' : ''} onClick={() => setView('visited')}>
-                  <MapPin size={14} aria-hidden="true" /> {t("Besøgt (")}{stats.places})
+                <button className={`chip chip--small${view === 'visited' ? ' chip--on' : ''}`} aria-pressed={view === 'visited'} onClick={() => setView('visited')}>
+                  <MapPin size={13} aria-hidden="true" /> {t("Besøgt")} <span className="chip__count">{stats.places}</span>
                 </button>
-                <button className={view === 'wishlist' ? 'on on--wish' : ''} onClick={() => setView('wishlist')}>
-                  <Star size={14} aria-hidden="true" /> {t("Ønsker (")}{stats.wishes})
+                <button className={`chip chip--small${view === 'wishlist' ? ' chip--on chip--wish' : ''}`} aria-pressed={view === 'wishlist'} onClick={() => setView('wishlist')}>
+                  <Star size={13} aria-hidden="true" /> {t("Ønsker")} <span className="chip__count">{stats.wishes}</span>
                 </button>
+                {usedTags.length > 0 && <span className="chips__divider" aria-hidden="true" />}
+                {usedTags.map((tag) => (
+                  <button
+                    key={tag}
+                    className={`chip chip--small${tags.includes(tag) ? ' chip--on' : ''}`}
+                    aria-pressed={tags.includes(tag)}
+                    onClick={() => setTags((cur) => (cur.includes(tag) ? cur.filter((x) => x !== tag) : [...cur, tag]))}
+                  >
+                    {tagLabel(tag)}
+                  </button>
+                ))}
               </div>
-
-              {usedTags.length > 0 && (
-                <div className="chips">
-                  {usedTags.map((t) => (
-                    <button
-                      key={t}
-                      className={`chip chip--small${tags.includes(t) ? ' chip--on' : ''}`}
-                      onClick={() => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))}
-                    >
-                      {tagLabel(t)}
-                    </button>
-                  ))}
-                </div>
-              )}
 
               <div className="filters__row">
                 <input
@@ -413,10 +440,24 @@ export default function MapPage() {
               )}
             </div>
 
-            <ul className="place-list">
+            <ul className="place-list" ref={listRef} onMouseLeave={() => setHover(null)}>
               {visible.map((p) => (
-                <li key={p.id}>
-                  <PlaceCard place={p} onHover={() => setFocus({ id: p.id, lat: p.lat, lng: p.lng })} />
+                <li
+                  key={p.id}
+                  data-place={p.id}
+                  className={hover?.id === p.id ? 'is-highlighted' : undefined}
+                  onMouseEnter={() => setHover({ id: p.id, from: 'list' })}
+                >
+                  <PlaceCard place={p} />
+                  <button
+                    type="button"
+                    className="place-list__locate"
+                    onClick={() => showOnMap(p.id)}
+                    title={t("Vis på kortet")}
+                    aria-label={t("Vis {0} på kortet", { 0: p.name })}
+                  >
+                    <LocateFixed size={16} aria-hidden="true" />
+                  </button>
                 </li>
               ))}
               {visible.length === 0 && <li className="muted small">{t("Ingen steder matcher dine filtre.")}</li>}
