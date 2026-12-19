@@ -9,6 +9,8 @@ export interface UserSettings {
   saveTakenAt: boolean;
   /** Billedstørrelse ved upload */
   photoQuality: 'standard' | 'high';
+  /** Hvornår du sidst hentede en backup (eksport) af dine data */
+  lastBackupAt?: string | null;
 }
 
 export interface Profile {

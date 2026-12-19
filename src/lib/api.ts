@@ -11,8 +11,20 @@ import { t } from '../i18n';
 const BUCKET = 'photos';
 const URL_TTL = 60 * 60 * 6; // signerede links gælder 6 timer
 
+/** Databasen svarer ikke (timeout, overbelastet eller ved at vågne efter en pause) */
+export function isDatabaseUnavailable(err: unknown): boolean {
+  const e = err as { code?: string; message?: string; status?: number } | null;
+  if (!e || typeof e !== 'object') return false;
+  return (
+    /^PGRST00[0-3]$/.test(e.code ?? '') ||
+    [502, 503, 504, 540, 544].includes(e.status ?? 0) ||
+    /timed out|timeout|upstream|service unavailable|bad gateway|project is paused|database.*(unavailable|paused)/i.test(e.message ?? '')
+  );
+}
+
 export function errorMessage(err: unknown): string {
   if (isNetworkError(err)) return t('Ingen forbindelse til internettet. Tjek dit net, og prøv igen.');
+  if (isDatabaseUnavailable(err)) return t('Databasen svarer ikke lige nu – den er måske ved at vågne. Prøv igen om et øjeblik.');
   if (err instanceof Error) return err.message;
   if (err && typeof err === 'object' && 'message' in err) return String((err as { message: unknown }).message);
   return t('Der opstod en ukendt fejl');

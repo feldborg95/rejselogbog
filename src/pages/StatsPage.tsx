@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import LoadError from '../components/LoadError';
 import { ChevronRight, Hourglass, Route, Sparkles, Star, Trophy } from 'lucide-react';
 import { Award, CalendarDays, ChartColumn, Compass, Globe, Heart, History, Map as MapIcon, Tags } from 'lucide-react';
 import { PageTitle, SectionTitle } from '../components/Title';
@@ -116,7 +117,7 @@ export default function StatsPage() {
 
   const badges = useBadges(allPlaces, trips);
 
-  if (error) return <div className="page"><p className="alert alert--error">{error}</p></div>;
+  if (error) return <div className="page"><LoadError message={error} /></div>;
   if (!places) return <PageSkeleton />;
 
   if (places.length === 0) {

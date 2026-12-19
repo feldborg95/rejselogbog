@@ -4867,3 +4867,51 @@ h1 {
   cursor: pointer;
   margin: 0.4rem 0 0;
 }
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.load-error .btn {
+  flex-shrink: 0;
+}
+.waking-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+/* ═══ Påmindelse om backup ═══ */
+.backup-reminder {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  background: var(--info-soft);
+  color: var(--info-text);
+  border: 1px solid color-mix(in srgb, var(--info-text) 20%, transparent);
+}
+.backup-reminder svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+.backup-reminder .small {
+  margin: 0.15rem 0 0.6rem;
+  color: inherit;
+  opacity: 0.9;
+}
+.backup-reminder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.backup-status {
+  margin-top: -0.25rem;
+}

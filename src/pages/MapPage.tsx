@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import LoadError from '../components/LoadError';
 import { Images, MapPin, Play, Star } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import WorldMap, { type MapFocus } from '../components/WorldMap';
@@ -21,6 +22,7 @@ import { locale, t } from '../i18n';
 import { BadgeCelebration, useBadges } from '../components/Badges';
 import WhereNext from '../components/WhereNext';
 import Countdown from '../components/Countdown';
+import BackupReminder from '../components/BackupReminder';
 import { finishedPlans, nextCountdown, todayIso } from '../lib/planned';
 import { toast } from '../lib/toast';
 
@@ -277,6 +279,7 @@ export default function MapPage() {
 
       <aside className="sidebar">
         {countdown && <Countdown data={countdown} />}
+        {places && <BackupReminder placeCount={places.length} />}
         <div className="card">
           <h2>{t("Tilføj et sted")}</h2>
           <PlaceSearch onSelect={(r) => startDraft(fromGeo(r))} />
@@ -315,22 +318,24 @@ export default function MapPage() {
           <WhereNext places={all} badges={badges} skipHome={settings.countHomeCountry ? null : (profile?.home_country_code ?? null)} compact />
         )}
 
-        <div className="stats">
-          <div>
-            <strong>{stats.countries}</strong>
-            <span>{stats.countries === 1 ? t("land") : t("lande")}</span>
+        {places !== null && (
+          <div className="stats">
+            <div>
+              <strong>{stats.countries}</strong>
+              <span>{stats.countries === 1 ? t("land") : t("lande")}</span>
+            </div>
+            <div>
+              <strong>{stats.places}</strong>
+              <span>{stats.places === 1 ? t("sted") : t("steder")}</span>
+            </div>
+            <div>
+              <strong>{stats.photos}</strong>
+              <span>{stats.photos === 1 ? t("billede") : t("billeder")}</span>
+            </div>
           </div>
-          <div>
-            <strong>{stats.places}</strong>
-            <span>{stats.places === 1 ? t("sted") : t("steder")}</span>
-          </div>
-          <div>
-            <strong>{stats.photos}</strong>
-            <span>{stats.photos === 1 ? t("billede") : t("billeder")}</span>
-          </div>
-        </div>
+        )}
 
-        {error && <p className="alert alert--error">{error}</p>}
+        {error && <LoadError message={error} />}
 
         {places === null && !error && <CardListSkeleton count={4} />}
 

@@ -1,8 +1,30 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const DAY = 24 * 60 * 60;
+
+/**
+ * Sikkerheds-headers fra vercel.json – også i `vite preview`, så browsertestene kører med
+ * præcis de samme regler som den rigtige side. Den lokale test-Supabase (http) tillades ekstra.
+ */
+function previewHeaders(): Record<string, string> {
+  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const local = process.env.VITE_SUPABASE_URL ? new URL(process.env.VITE_SUPABASE_URL).origin : '';
+  const out: Record<string, string> = {};
+  for (const { key, value } of config.headers.find((h) => h.source === '/(.*)')?.headers ?? []) {
+    let v = value;
+    if (key === 'Content-Security-Policy') {
+      v = v.replace(/;\s*upgrade-insecure-requests/, ''); // testserveren kører på http
+      if (local) v = v.replace('img-src ', `img-src ${local} `).replace('connect-src ', `connect-src ${local} ${local.replace(/^http/, 'ws')} `);
+    }
+    out[key] = v;
+  }
+  return out;
+}
 
 export default defineConfig({
   plugins: [
@@ -79,6 +101,7 @@ export default defineConfig({
       },
     }),
   ],
+  preview: { headers: previewHeaders() },
   build: {
     // heic2any (~1,3 MB) hentes kun, når nogen uploader et HEIC-billede fra en iPhone
     chunkSizeWarningLimit: 1500,

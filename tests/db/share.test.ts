@@ -58,6 +58,12 @@ describe.skipIf(!hasDb)('delte rejser og tjeklister', () => {
     await a.client.from('trip_shares').update({ show_journal: true }).eq('trip_id', tripId);
   });
 
+  it('livstegnet (ping) kan kaldes uden login og afslører intet', async () => {
+    const { data, error } = await anon.rpc('ping');
+    expect(error).toBeNull();
+    expect(data).toMatch(/^pong /);
+  });
+
   it('et forkert token giver intet', async () => {
     const { data, error } = await anon.rpc('get_shared_trip', { share_token: 'forkert-token-1234567890' });
     expect(error).toBeNull();

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import LoadError from '../components/LoadError';
 import { BookOpen } from 'lucide-react';
 import { PageTitle } from '../components/Title';
 import { Link } from 'react-router-dom';
@@ -55,7 +56,7 @@ export default function TimelinePage() {
       <PageTitle icon={BookOpen}>{t("Tidslinje")}</PageTitle>
       <p className="muted">{t("Alle dine rejser i rækkefølge – din personlige rejsedagbog.")}</p>
 
-      {error && <p className="alert alert--error">{error}</p>}
+      {error && <LoadError message={error} />}
       {!places && !error && <CardListSkeleton count={4} />}
       {places && places.length === 0 && (
         <div className="card empty">

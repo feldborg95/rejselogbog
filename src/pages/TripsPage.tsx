@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import LoadError from '../components/LoadError';
 import { Luggage, Plus } from 'lucide-react';
 import { PageTitle } from '../components/Title';
 import { Link, useNavigate } from 'react-router-dom';
@@ -61,7 +62,7 @@ export default function TripsPage() {
         </button>
       </header>
 
-      {error && <p className="alert alert--error">{error}</p>}
+      {error && <LoadError message={error} />}
       {!trips && !error && <CardListSkeleton count={3} />}
 
       {trips && trips.length === 0 && (

@@ -11,6 +11,7 @@ import { useOnline } from '../lib/pwa';
 import { CloudUpload, WifiOff } from 'lucide-react';
 import { syncOutbox, type SyncResult } from '../lib/api';
 import { useOutbox } from '../lib/outbox';
+import { useDbWaking } from '../lib/dbStatus';
 import { toast } from '../lib/toast';
 import { plural } from '../lib/format';
 import { t } from '../i18n';
@@ -68,6 +69,7 @@ export default function Layout() {
   const online = useOnline();
 
   const outbox = useOutbox();
+  const dbWaking = useDbWaking();
 
   // Send ændringer lavet uden net: ved start, når nettet kommer tilbage, og jævnligt
   useEffect(() => {
@@ -137,6 +139,12 @@ export default function Layout() {
             {t('Du er offline. Du kan stadig tilføje steder, billeder og dagbog – det gemmes på enheden og sendes, når du er online igen.')}
             {outbox.pending > 0 && <strong> {t('{0} venter.', { 0: plural(outbox.pending, 'ændring', 'ændringer') })}</strong>}
           </span>
+        </div>
+      )}
+      {online && dbWaking && (
+        <div className="offline-banner offline-banner--waking" role="status">
+          <span className="waking-dot" aria-hidden="true" />
+          <span>{t('Databasen vågner op – et øjeblik…')}</span>
         </div>
       )}
       {online && outbox.pending > 0 && (
