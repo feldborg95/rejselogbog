@@ -697,6 +697,8 @@ export const en: Record<string, string> = {
   "Ønsker": "Wishes",
   "Filtre": "Filters",
   "Vis på kortet": "Show on map",
+  "Fold listen sammen": "Collapse the list",
+  "Vis mere af listen": "Show more of the list",
   "Vis {0} på kortet": "Show {0} on the map",
   "Timeline.json fra telefonen eller ZIP-filen fra Google Takeout": "Timeline.json from your phone or the ZIP file from Google Takeout",
   "Tre verdensdele": "Three continents",

@@ -97,14 +97,14 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="topbar">
-        <NavLink to="/" className="brand">
+        <NavLink to="/" className="brand" viewTransition>
           <img src="/favicon.svg" alt="" width={26} height={26} />
           <span>{APP_NAME}</span>
         </NavLink>
         {/* På mobil bliver menuen til en fast bundmenu (se .topnav i styles.css) */}
         <nav className="topnav">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}>
+            <NavLink key={n.to} to={n.to} end={n.end} viewTransition>
               <span className={`topnav__icon${n.icon ? '' : ' topnav__icon--avatar'}`} aria-hidden="true">
                 {n.icon ? <n.icon size={20} strokeWidth={2} /> : settings.avatar}
               </span>
