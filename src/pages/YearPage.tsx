@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import LoadError from '../components/LoadError';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Clapperboard, Download, Share2, Sparkles } from 'lucide-react';
 import WorldMap from '../components/WorldMap';
@@ -45,7 +46,7 @@ export default function YearPage() {
   const review = useMemo(() => buildYearReview(year, places ?? [], trips, skipHome), [year, places, trips, skipHome]);
   const tripRefs = useMemo(() => trips.map((t) => ({ id: t.id, name: t.name })), [trips]);
 
-  if (error) return <div className="page"><p className="alert alert--error">{error}</p></div>;
+  if (error) return <div className="page"><LoadError message={error} /></div>;
   if (!places) return <PageSkeleton />;
 
   const idx = years.indexOf(year);

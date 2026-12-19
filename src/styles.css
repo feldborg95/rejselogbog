@@ -4867,3 +4867,21 @@ h1 {
   cursor: pointer;
   margin: 0.4rem 0 0;
 }
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.load-error .btn {
+  flex-shrink: 0;
+}
+.waking-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s ease-in-out infinite;
+  flex-shrink: 0;
+}

@@ -1,6 +1,9 @@
 // Engelske oversættelser. Nøglen er den danske tekst, præcis som i koden (t("…")).
 // Tilføj en linje her, når du skriver en ny tekst – tests/unit/i18n.test.ts fanger det, hvis du glemmer det.
 export const en: Record<string, string> = {
+  "Databasen vågner op – et øjeblik…": "The database is waking up – one moment…",
+  "Prøv igen": "Try again",
+  "Databasen svarer ikke lige nu – den er måske ved at vågne. Prøv igen om et øjeblik.": "The database isn't responding right now – it may be waking up. Try again in a moment.",
   "Betalingskort og lidt kontanter": "Payment cards and some cash",
   "Billetter og bookinger": "Tickets and bookings",
   "Brug en standardliste til at komme i gang": "Start from a standard list",
