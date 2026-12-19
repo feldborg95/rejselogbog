@@ -34,8 +34,9 @@ function pages(): SearchItem[] {
     p('year', '✨', t('Dit rejseår'), '/rejsear', t('årsoverblik')),
     p('import', '📷', t('Importér billeder'), '/importer', t('upload')),
     p('google', '🕘', t('Google Maps-historik'), '/importer?kilde=google', t('importér tidslinje')),
-    p('profile', '👤', t('Profil'), '/profil', t('indstillinger konto')),
-    p('data', '📦', t('Dine data'), '/profil#data', t('eksport backup gendan download')),
+    p('profile', '👤', t('Profil'), '/profil', t('verdensdele milepæle')),
+    p('settings', '⚙️', t('Indstillinger'), '/profil/indstillinger', t('konto tema sprog privatliv')),
+    p('data', '📦', t('Dine data'), '/profil/indstillinger#data', t('eksport backup gendan download')),
     p('privacy', '🔒', t('Privatliv'), '/privatliv'),
   ];
 }

@@ -146,7 +146,7 @@ test('en anden bruger kan ikke se Alices sted', async ({ browser }) => {
   await other.goto(new URL(lisbonUrl).pathname);
   await expect(other.getByText('Stedet kunne ikke hentes')).toBeVisible();
   // Ryd op efter Bob
-  await other.goto('/profil');
+  await other.goto('/profil/indstillinger');
   await other.getByRole('button', { name: 'Slet konto…' }).click();
   await other.getByLabel(/for at bekræfte/).fill('SLET');
   await other.getByRole('button', { name: 'Slet alt permanent' }).click();
@@ -155,7 +155,7 @@ test('en anden bruger kan ikke se Alices sted', async ({ browser }) => {
 });
 
 test('indstillinger huskes efter genindlæsning', async () => {
-  await page.goto('/profil');
+  await page.goto('/profil/indstillinger');
   const toggle = page.getByRole('switch', { name: /Find stednavne automatisk/ });
   await expect(toggle).toBeChecked();
   await toggle.uncheck({ force: true });

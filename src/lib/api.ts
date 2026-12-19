@@ -276,7 +276,7 @@ export async function listPlacesWithPhotos(photosPerPlace = 8): Promise<PlaceWit
   return rows.map(({ photo_count, pics, ...place }) => ({
     ...normalize(place),
     photo_count: photo_count[0]?.count ?? 0,
-    photos: pics.map((p) => ({ id: p.id, caption: p.caption, url: urls.get(p.storage_path) ?? '' })),
+    photos: pics.map((p) => ({ id: p.id, caption: p.caption, path: p.storage_path, url: urls.get(p.storage_path) ?? '' })),
   }));
 }
 
@@ -894,5 +894,10 @@ export async function removeAvatarFile(path: string | null | undefined): Promise
 
 /** Signeret link til profilbilledet (caches som de andre billeder) */
 export async function avatarUrl(path: string): Promise<string | null> {
+  return (await signedUrls([path])).get(path) ?? null;
+}
+
+/** Signeret link til et af dine billeder i fuld størrelse (fx forsidebilledet på profilen) */
+export async function photoUrl(path: string): Promise<string | null> {
   return (await signedUrls([path])).get(path) ?? null;
 }

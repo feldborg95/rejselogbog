@@ -52,7 +52,7 @@ export async function addPlaceViaMap(p: Page, x: number, y: number, extra?: (dia
 }
 
 export async function deleteAccount(p: Page) {
-  await p.goto('/profil');
+  await p.goto('/profil/indstillinger');
   await p.getByRole('button', { name: 'Slet konto…' }).click();
   await p.getByLabel(/for at bekræfte/).fill('SLET');
   await p.getByRole('button', { name: 'Slet alt permanent' }).click();

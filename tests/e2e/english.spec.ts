@@ -44,10 +44,12 @@ test('appen på engelsk – og skift til dansk', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   // Skift til dansk på profilen
-  await page.goto('/profil');
+  await page.goto('/profil/indstillinger');
   await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: 'Dansk' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'da');
+  await page.goto('/profil');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hej, Alex');
+  await page.goto('/profil/indstillinger');
 
   // Ryd op (nu på dansk)
   await page.getByRole('button', { name: 'Slet konto…' }).click();

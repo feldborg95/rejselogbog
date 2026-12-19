@@ -75,6 +75,7 @@ for (const theme of ['light', 'dark'] as const) {
       ['importér', () => '/importer'],
       ['importér google', () => '/importer?kilde=google'],
       ['profil', () => '/profil'],
+      ['indstillinger', () => '/profil/indstillinger'],
       ['privatliv', () => '/privatliv'],
     ];
     for (const [name, path] of pages) {
