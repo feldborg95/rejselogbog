@@ -210,6 +210,12 @@ export default function MapPage() {
     navigate(`/sted/${place.id}`, { state: { justCreated: true } });
   }
 
+  const hint = locating
+    ? t("Finder stedet…")
+    : stats.countries > 0 && zoom <= COUNTRY_SELECT_MAX_ZOOM
+      ? t('Klik på et farvet land for at se dine minder derfra')
+      : t("Klik på kortet for at sætte en pin");
+
   return (
     <div className="map-page">
       <section className="map-page__map">
@@ -235,12 +241,9 @@ export default function MapPage() {
           }
         />
         {!playing && !country && (
-          <div className="map-page__hint">
-            {locating
-              ? t("Finder stedet…")
-              : stats.countries > 0 && zoom <= COUNTRY_SELECT_MAX_ZOOM
-                ? t('Klik på et farvet land for at se dine minder derfra')
-                : t("Klik på kortet for at sætte en pin")}
+          // Ny tekst = ny boble, som vises et øjeblik og så glider væk
+          <div className="map-page__hint" key={hint} role="status">
+            {hint}
           </div>
         )}
         {playing && <TravelPlayer playback={{ ...playback, close: stopPlayback }} skipHome={settings.countHomeCountry ? null : (profile?.home_country_code ?? null)} />}

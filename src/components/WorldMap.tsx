@@ -1,7 +1,7 @@
 /// <reference types="leaflet.markercluster" />
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Camera, Map as MapIcon, Palette, Satellite } from 'lucide-react';
-import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import MarkerClusterGroup from 'react-leaflet-cluster';
@@ -12,6 +12,7 @@ import { flagEmoji } from '../lib/geocode';
 import { formatPeriod, plural } from '../lib/format';
 import { chronological, formatKm, routeKm } from '../lib/travel';
 import { arcPath, type Point } from '../lib/arc';
+import { fillZoom } from '../lib/mapZoom';
 import StarRating from './StarRating';
 import CountryLayer from './CountryLayer';
 import { setPrefs, usePrefs, useResolvedTheme } from '../lib/prefs';
@@ -122,6 +123,24 @@ interface Props {
   /** Skift værdien for at zoome ud til alle steder igen */
   fitKey?: number;
   onZoomChange?: (zoom: number) => void;
+}
+
+/** Verden fylder altid kortets højde – også når vinduet ændrer størrelse */
+function FillHeight() {
+  const map = useMap();
+  useEffect(() => {
+    const update = () => {
+      const min = fillZoom(map.getSize().y);
+      map.setMinZoom(min);
+      if (map.getZoom() < min) map.setZoom(min, { animate: false });
+    };
+    update();
+    map.on('resize', update);
+    return () => {
+      map.off('resize', update);
+    };
+  }, [map]);
+  return null;
 }
 
 function ZoomWatcher({ onChange }: { onChange: (zoom: number) => void }) {
@@ -277,19 +296,24 @@ export default function WorldMap({
   }
 
   return (
-    <div className={`map-wrap${theme === 'dark' && !satellite ? ' map-wrap--dark' : ''}`}>
+    <div className={`map-wrap${theme === 'dark' && !satellite ? ' map-wrap--dark' : ''}${compact ? ' map-wrap--compact' : ''}`}>
     <MapContainer
       className="map"
       center={[30, 10]}
       zoom={2}
       minZoom={2}
+      zoomSnap={0.25}
+      zoomControl={false}
       worldCopyJump
       scrollWheelZoom={!compact}
       maxBounds={[
         [-85, -Infinity],
         [85, Infinity],
       ]}
+      maxBoundsViscosity={1}
     >
+      <FillHeight />
+      <ZoomControl position="bottomright" zoomInTitle={t('Zoom ind')} zoomOutTitle={t('Zoom ud')} />
       {satellite ? (
         <>
           <TileLayer
@@ -305,6 +329,15 @@ export default function WorldMap({
             maxZoom={19}
           />
         </>
+      ) : theme === 'dark' ? (
+        // Et kort, der er tegnet mørkt fra start – skarpere og med læsbare bynavne
+        <TileLayer
+          key="dark"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          subdomains="abcd"
+          maxZoom={20}
+        />
       ) : (
         <TileLayer
           key="osm"
