@@ -56,9 +56,6 @@ export default function PrivacyInfo() {
             <strong>{t("OpenStreetMap")}</strong> {t("– kortbilleder, stedsøgning og stednavne. Når du søger, sendes søgeteksten; når et stednavn slås op automatisk, sendes punktets koordinater. Automatiske opslag kan slås fra herunder.")}
           </li>
           <li>
-            <strong>{t("CARTO")}</strong> {t("– kortbilleder til det mørke kort, kun i mørk tilstand.")}
-          </li>
-          <li>
             <strong>{t("Esri")}</strong> {t("– kun hvis du vælger satellitkort.")}
           </li>
         </ul>

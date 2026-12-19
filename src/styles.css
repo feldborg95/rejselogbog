@@ -1681,7 +1681,7 @@ a.stat-card:hover {
   --memory-b: #2a2410;
   --memory-border: #5c3b17;
   --memory-text: #fdba74;
-  --map-bg: #262626; /* havet i CARTO Dark Matter */
+  --map-bg: #1b2a33;
   --auth-a: #0f3a36;
   --auth-b: #3a2510;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
@@ -1717,7 +1717,10 @@ a.stat-card:hover {
 [data-theme='dark'] .leaflet-popup-content a.popup {
   color: var(--text) !important;
 }
-/* Mørkt gadekort: CARTO Dark Matter, så der er ingen filtre på fliserne */
+/* Mørkt gadekort: OpenStreetMap har intet mørkt tema, så fliserne inverteres (kræver ingen API-nøgle) */
+.map-wrap--dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.55);
+}
 
 /* ═══ Kortkontroller og farvede lande ═══ */
 .map-wrap {
